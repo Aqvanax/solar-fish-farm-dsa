@@ -1,9 +1,12 @@
 /**
  * F1 — aerator + feeder scheduling.
  *
- * <p>CORE (student): single-tank DP (shortest path on the state DAG) and the
- * urgency-ordered greedy with a priority queue. Their interfaces depend on the
- * discretised tank model, so Claude adds them together with the simulation
- * (before the student's F1 design day, 25/11).
+ * <p>CORE (student): {@link fishpond.f1.SingleTankDp} and, from 29/11, the
+ * urgency-ordered greedy for several tanks sharing one battery (its interface
+ * comes with the multi-tank model, by 27/11).
+ *
+ * <p>Contract types (Claude): {@link fishpond.f1.TankDayModel},
+ * {@link fishpond.f1.TankSchedule}, {@link fishpond.f1.SingleTankScheduler},
+ * {@link fishpond.f1.EnergyStep}.
  */
 package fishpond.f1;
