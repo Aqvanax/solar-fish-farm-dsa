@@ -69,6 +69,25 @@ public record ModelParams(
                 batteryCapacityKwh, batteryUsableFraction, batteryRoundTrip, reserveHours);
     }
 
+    /**
+     * Same farm design scaled to {@code tanks} tanks: stocking stays evenly
+     * staggered, and panel area and battery grow in proportion.
+     */
+    public ModelParams scaledTo(int tanks) {
+        if (tanks < 1) {
+            throw new IllegalArgumentException("need at least one tank");
+        }
+        double k = (double) tanks / tankCount;
+        return new ModelParams(tanks, tankVolumeM3, cycleDays, Math.max(1, cycleDays / tanks),
+                fishPerTank, stockingWeightG, harvestWeightG, densityCapKgPerM3, respirationA,
+                respirationB, respirationQ10, sdaPeakFactor, digestionHours, mealHours,
+                feedProteinFraction, oxygenThresholdMgL, oxygenCriticalMgL, passiveReaerationPerH,
+                waterTempLagPerH, biofilterRemovalPerH, aeratorKw, aeratorSaeKgPerKwh,
+                aerationTheta, biofilterPumpKw, exchangePumpKw, panelAreaM2 * k, panelEfficiency,
+                performanceRatio, batteryCapacityKwh * k, batteryUsableFraction, batteryRoundTrip,
+                reserveHours);
+    }
+
     /** One-way battery efficiency, so charge * discharge = round trip. */
     public double batteryOneWay() {
         return Math.sqrt(batteryRoundTrip);

@@ -8,9 +8,9 @@ import java.util.ArrayDeque;
  * baseline early-warning tier: "at this slope, the threshold is reached in
  * about X minutes".
  *
- * <p>Time is the reading index (one per minute). Sums are kept relative to the
- * oldest index in the window... no: they use absolute indices; with a day of
- * 1440 readings the sums stay far inside double precision.
+ * <p>Time is the absolute reading index (one per minute). Over a day of 1440
+ * readings the running sums stay far inside double precision; for multi-day
+ * streams, restart the trend daily or re-centre the index.
  */
 public final class SlidingTrend {
 
