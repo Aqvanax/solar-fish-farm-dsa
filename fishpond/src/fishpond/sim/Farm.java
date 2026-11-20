@@ -85,6 +85,11 @@ public final class Farm {
                 params.batteryOneWay());
     }
 
+    /** Energy rule for the whole shared battery. */
+    public EnergyModel farmEnergyModel() {
+        return new EnergyModel(params.usableCapacityKwh(), params.reserveKwh(), params.batteryOneWay());
+    }
+
     private static double hoursSinceMeal(double hourOfDay, List<Double> meals) {
         double best = Double.POSITIVE_INFINITY;
         for (double meal : meals) {

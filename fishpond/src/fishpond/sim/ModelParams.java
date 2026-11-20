@@ -58,6 +58,17 @@ public record ModelParams(
                 40.0, 0.20, 0.80, 15.0, 0.90, 0.92, 3.0);
     }
 
+    /** Copy with a different oxygen threshold (used for infeasible-day tests). */
+    public ModelParams withOxygenThreshold(double mgL) {
+        return new ModelParams(tankCount, tankVolumeM3, cycleDays, staggerDays, fishPerTank,
+                stockingWeightG, harvestWeightG, densityCapKgPerM3, respirationA, respirationB,
+                respirationQ10, sdaPeakFactor, digestionHours, mealHours, feedProteinFraction,
+                mgL, oxygenCriticalMgL, passiveReaerationPerH, waterTempLagPerH,
+                biofilterRemovalPerH, aeratorKw, aeratorSaeKgPerKwh, aerationTheta,
+                biofilterPumpKw, exchangePumpKw, panelAreaM2, panelEfficiency, performanceRatio,
+                batteryCapacityKwh, batteryUsableFraction, batteryRoundTrip, reserveHours);
+    }
+
     /** One-way battery efficiency, so charge * discharge = round trip. */
     public double batteryOneWay() {
         return Math.sqrt(batteryRoundTrip);
