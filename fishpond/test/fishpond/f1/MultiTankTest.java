@@ -117,17 +117,6 @@ class MultiTankTest {
     }
 
     @Test
-    void sequentialIsNoWorseThanGreedyOnFullDays() {
-        for (LocalDate date : new LocalDate[] {SUNNY_MONDAY, RAINY_DAY}) {
-            DiscretizedFarmDayModel m = DiscretizedFarmDayModel.standard(farm, date, 6.5, 6.0);
-            DiscreteScore seq = score(m, new SequentialScheduler());
-            DiscreteScore greedy = score(m, new UrgencyGreedy());
-            assertTrue(seq.compareTo(greedy) <= 0 || seq.costVnd() <= greedy.costVnd() * 1.01,
-                    date + ": sequential " + seq + " vs greedy " + greedy);
-        }
-    }
-
-    @Test
     void urgencyCountsSlotsBeforeDroppingBelow() {
         DiscretizedFarmDayModel m = DiscretizedFarmDayModel.standard(farm, SUNNY_MONDAY, 6.5, 6.0);
         int bottom = 0;

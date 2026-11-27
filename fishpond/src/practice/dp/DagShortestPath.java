@@ -1,5 +1,8 @@
 package practice.dp;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -18,11 +21,48 @@ public final class DagShortestPath {
     }
 
     public static long[] distances(int n, int[][] edges, int source) {
-        throw new UnsupportedOperationException("TODO(student): DagShortestPath.distances");
+        return solve(n, edges, source, new int[n]);
     }
 
     /** Vertices of one shortest path source..target, or an empty list if unreachable. */
     public static List<Integer> path(int n, int[][] edges, int source, int target) {
-        throw new UnsupportedOperationException("TODO(student): DagShortestPath.path");
+        int[] via = new int[n];
+        long[] dist = solve(n, edges, source, via);
+        if (dist[target] == UNREACHABLE) {
+            return List.of();
+        }
+        List<Integer> path = new ArrayList<>();
+        for (int v = target; v != source; v = via[v]) {
+            path.add(v);
+        }
+        path.add(source);
+        Collections.reverse(path);
+        return path;
+    }
+
+    /** Relax edges in order of their start vertex: every vertex is final before it is used. */
+    private static long[] solve(int n, int[][] edges, int source, int[] via) {
+        List<List<int[]>> out = new ArrayList<>();
+        for (int v = 0; v < n; v++) {
+            out.add(new ArrayList<>());
+        }
+        for (int[] e : edges) {
+            out.get(e[0]).add(e);
+        }
+        long[] dist = new long[n];
+        Arrays.fill(dist, UNREACHABLE);
+        dist[source] = 0;
+        for (int u = 0; u < n; u++) {
+            if (dist[u] == UNREACHABLE) {
+                continue;
+            }
+            for (int[] e : out.get(u)) {
+                if (dist[u] + e[2] < dist[e[1]]) {
+                    dist[e[1]] = dist[u] + e[2];
+                    via[e[1]] = u;
+                }
+            }
+        }
+        return dist;
     }
 }

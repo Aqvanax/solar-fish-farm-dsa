@@ -22,4 +22,16 @@ public final class Urgency {
         }
         return model.slots() - slot;
     }
+
+    /** Same walk for one tank on its own model. */
+    public static int slotsLeft(TankDayModel model, int slot, int level) {
+        int current = level;
+        for (int t = slot; t < model.slots(); t++) {
+            current = model.nextOxygenLevel(t, current, false);
+            if (model.belowThreshold(current)) {
+                return t - slot;
+            }
+        }
+        return model.slots() - slot;
+    }
 }
