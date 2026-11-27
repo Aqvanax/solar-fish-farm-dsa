@@ -1,0 +1,137 @@
+package fishpond.bench;
+
+import fishpond.baseline.RescanExtremes;
+import fishpond.baseline.SlidingTrend;
+import fishpond.baseline.SortedWindowMedian;
+import fishpond.f1.SingleTankDp;
+import fishpond.f1.TankSchedule;
+import fishpond.f3.MonotonicDequeExtremes;
+import fishpond.f3.SlidingExtremes;
+import fishpond.f3.SlidingMedian;
+import fishpond.f3.TankMonitor;
+import fishpond.f3.TwoHeapMedian;
+import fishpond.sim.DiscretizedTankDayModel;
+import fishpond.sim.Farm;
+import fishpond.sim.SensorStream;
+import fishpond.sim.TankDay;
+import java.time.LocalDate;
+import java.util.Random;
+import java.util.function.IntFunction;
+
+/** F3 experiments: data structures vs rescan baselines, and the three alarm tiers on injected faults. */
+final class F3Experiments {
+
+    private static final int STREAM = 100_000;
+    private static final int TREND_HORIZON_MIN = 60;
+
+    private final Farm farm;
+
+    F3Experiments(Farm farm) {
+        this.farm = farm;
+    }
+
+    Table structures() {
+        Table t = new Table("F3.1 Cấu trúc dữ liệu tầng 1 so với cách quét lại",
+                STREAM + " số đo ngẫu nhiên, thời gian trung bình mỗi số đo (micro giây)."
+                        + " Một ngày đo mỗi phút = cửa sổ 1440.",
+                "window", "deque_us", "rescan_us", "two_heap_us", "sorted_us");
+        double[] data = new Random(1).doubles(STREAM, 3, 9).toArray();
+        for (int w : new int[] {15, 60, 240, 1440}) {
+            t.row(w, extremesUs(data, MonotonicDequeExtremes::new, w), extremesUs(data, RescanExtremes::new, w),
+                    medianUs(data, TwoHeapMedian::new, w), medianUs(data, SortedWindowMedian::new, w));
+        }
+        return t;
+    }
+
+    private static double extremesUs(double[] data, IntFunction<SlidingExtremes> make, int w) {
+        var r = Timer.time(1, 3, () -> {
+            SlidingExtremes s = make.apply(w);
+            double sink = 0;
+            for (double x : data) {
+                s.add(x);
+                sink += s.max() - s.min();
+            }
+            return sink;
+        });
+        return r.p50Ms() * 1000 / data.length;
+    }
+
+    private static double medianUs(double[] data, IntFunction<SlidingMedian> make, int w) {
+        var r = Timer.time(1, 3, () -> {
+            SlidingMedian s = make.apply(w);
+            double sink = 0;
+            for (double x : data) {
+                s.add(x);
+                sink += s.median();
+            }
+            return sink;
+        });
+        return r.p50Ms() * 1000 / data.length;
+    }
+
+    Table alarmTiers() {
+        Table t = new Table("F3.2 Ba tầng cảnh báo trên sự cố cài sẵn",
+                "Bể 1, lịch DP, sai số cảm biến ±3 %, 3 seed mỗi dòng (lấy seed 1 cho phút)."
+                        + " Tầng 2 báo khi đường xu hướng 30 phút chạm ngưỡng trong " + TREND_HORIZON_MIN
+                        + " phút. 'false' = số lần báo khi không có sự cố. Phút = phút trong ngày, -1 = không báo.",
+                "date", "scenario", "truth_below_at", "tier1_at", "tier2_at", "tier3_at", "tier3_kind",
+                "tier3_lead_min", "tier2_false", "tier3_false");
+        for (LocalDate date : new LocalDate[] {F1Experiments.SUNNY, F1Experiments.RAINY}) {
+            scenario(t, date, "no fault", SensorStream.Faults.none());
+            scenario(t, date, "aerator fails 00:00", new SensorStream.Faults(0, -1, 0, 0, 0));
+            scenario(t, date, "aerator fails 10:00", new SensorStream.Faults(600, -1, 0, 0, 0));
+            scenario(t, date, "sensor drift 0.5/h from 05:00", new SensorStream.Faults(-1, 300, 0.5, 0, 0));
+            scenario(t, date, "spikes + 2% dropouts", new SensorStream.Faults(-1, -1, 0, 45, 0.02));
+        }
+        return t;
+    }
+
+    private void scenario(Table t, LocalDate date, String name, SensorStream.Faults faults) {
+        TankDay day = farm.tankDay(date, 1);
+        DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, day, 6.5, 2.0);
+        TankSchedule plan = new SingleTankDp().plan(m);
+        SensorStream.Trace tr = SensorStream.generate(farm, day, plan, 6.5, faults, 0.03, 1);
+        TankMonitor monitor = new TankMonitor(1, m, TankMonitor.Settings.defaults());
+        SlidingTrend trend = new SlidingTrend(30);
+        double threshold = m.oxygenThresholdMgL();
+        int below = -1;
+        int tier1 = -1;
+        int tier2 = -1;
+        int tier3 = -1;
+        String kind = "-";
+        int tier2Raises = 0;
+        int tier3Raises = 0;
+        boolean tier2On = false;
+        for (int min = 0; min < SensorStream.MINUTES_PER_DAY; min++) {
+            double x = tr.reading()[min];
+            if (below < 0 && tr.truth()[min] < threshold) {
+                below = min;
+            }
+            var alert = monitor.update(min, x, tr.expected()[min], tr.aeratorPowerKw()[min], plan.on(min / 15));
+            if (alert.isPresent() && alert.get().tier() == 3) {
+                tier3Raises++;
+                if (tier3 < 0) {
+                    tier3 = min;
+                    kind = alert.get().kind().name();
+                }
+            }
+            if (tier1 < 0 && monitor.tier1Alarm()) {
+                tier1 = min;
+            }
+            if (!Double.isNaN(x)) {
+                trend.add(x);
+            }
+            boolean warn = trend.size() >= 30 && trend.readingsUntil(threshold) <= TREND_HORIZON_MIN;
+            if (warn && !tier2On) {
+                tier2Raises++;
+                tier2 = tier2 < 0 ? min : tier2;
+            }
+            tier2On = warn;
+        }
+        boolean clean = faults.equals(SensorStream.Faults.none())
+                || (faults.aeratorFailsAtMinute() < 0 && faults.driftStartsAtMinute() < 0);
+        int lead = tier3 >= 0 && below >= 0 ? below - tier3 : -1;
+        t.row(date, name, below, tier1, tier2, tier3, kind, lead,
+                clean ? tier2Raises : "-", clean ? tier3Raises : "-");
+    }
+}

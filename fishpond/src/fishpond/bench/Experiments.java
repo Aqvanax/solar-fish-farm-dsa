@@ -1,0 +1,60 @@
+package fishpond.bench;
+
+import fishpond.sim.Farm;
+import fishpond.sim.WeatherYear;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/**
+ * Runs every experiment for the report and writes results/RESULTS.md plus one
+ * CSV per table. Usage: {@code ./bench.sh} (or {@code ./bench.sh f2} for one group).
+ */
+public final class Experiments {
+
+    private Experiments() {
+    }
+
+    public static void main(String[] args) throws IOException {
+        String only = args.length > 0 ? args[0] : "all";
+        Path out = Path.of("results");
+        Files.createDirectories(out);
+        Farm farm = Farm.loadDefault();
+        StringBuilder md = new StringBuilder("# Kết quả thí nghiệm\n\nChạy lúc "
+                + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                + ", Java " + Runtime.version() + ", " + Runtime.getRuntime().availableProcessors()
+                + " CPU. Thời gian là đồng hồ thật trên máy này, chỉ để so sánh tương đối.\n\n");
+
+        if (only.equals("all") || only.equals("f1")) {
+            F1Experiments f1 = new F1Experiments(farm);
+            write(md, out, "f1_1_battery_levels", f1.batteryLevels());
+            write(md, out, "f1_2_farm_schedulers", f1.farmSchedulers());
+            write(md, out, "f1_3_exact_answer_key", f1.exactAnswerKey());
+            write(md, out, "f1_4_exact_scaling", f1.exactScaling());
+            write(md, out, "f1_5_tank_orders", f1.tankOrders());
+        }
+        if (only.equals("all") || only.equals("f2")) {
+            F2Experiments f2 = new F2Experiments(WeatherYear.load(WeatherYear.DEFAULT_FILE));
+            write(md, out, "f2_1_real_farms", f2.realFarms());
+            write(md, out, "f2_2_edf_counterexamples", f2.edfCounterexamples());
+            write(md, out, "f2_3_scaling", f2.scaling());
+        }
+        if (only.equals("all") || only.equals("f3")) {
+            F3Experiments f3 = new F3Experiments(farm);
+            write(md, out, "f3_1_structures", f3.structures());
+            write(md, out, "f3_2_alarm_tiers", f3.alarmTiers());
+        }
+        String name = only.equals("all") ? "RESULTS.md" : "RESULTS_" + only + ".md";
+        Files.writeString(out.resolve(name), md);
+        System.out.println("wrote " + out.resolve(name) + " and " + List.of(out.toFile().list()).size() + " files");
+    }
+
+    private static void write(StringBuilder md, Path out, String name, Table t) throws IOException {
+        System.out.println("done " + name);
+        t.writeCsv(out.resolve(name + ".csv"));
+        md.append(t.markdown());
+    }
+}
