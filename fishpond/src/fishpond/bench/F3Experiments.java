@@ -31,9 +31,9 @@ final class F3Experiments {
     }
 
     Table structures() {
-        Table t = new Table("F3.1 Cấu trúc dữ liệu tầng 1 so với cách quét lại",
-                STREAM + " số đo ngẫu nhiên, thời gian trung bình mỗi số đo (micro giây)."
-                        + " Một ngày đo mỗi phút = cửa sổ 1440.",
+        Table t = new Table("F3.1 Tier 1 data structures versus rescanning",
+                STREAM + " random readings, mean time per reading (microseconds)."
+                        + " One day of minute readings = window 1440.",
                 "window", "deque_us", "rescan_us", "two_heap_us", "sorted_us");
         double[] data = new Random(1).doubles(STREAM, 3, 9).toArray();
         for (int w : new int[] {15, 60, 240, 1440}) {
@@ -70,12 +70,12 @@ final class F3Experiments {
     }
 
     Table alarmTiers() {
-        Table t = new Table("F3.2 Ba tầng cảnh báo trên sự cố cài sẵn",
-                "Bể 1, lịch DP lập với biên an toàn plan_margin, sai số cảm biến ±3 %, 3 seed mỗi dòng (lấy seed 1 cho phút)."
-                        + " Tầng 2 báo khi đường xu hướng 30 phút chạm ngưỡng trong " + TREND_HORIZON_MIN
-                        + " phút. Các cột *_at = phút trong ngày đầu tiên từ lúc sự cố bắt đầu (-1 = không có)."
-                        + " lead = truth_below_at - tier3_at (cảm biến trôi: cá không nguy, n/a)."
-                        + " *_false = số lần bật báo động trong cả ngày không có sự cố.",
+        Table t = new Table("F3.2 The three alarm tiers on injected faults",
+                "Tank 1, DP plan with safety margin plan_margin, sensor error ±3 %, 3 seeds per row (minutes from seed 1)."
+                        + " Tier 2 raises when the 30-minute trend line reaches the threshold within " + TREND_HORIZON_MIN
+                        + " minutes. Columns *_at = first minute of the day at or after the fault start (-1 = never)."
+                        + " lead = truth_below_at - tier3_at (sensor drift: fish not at risk, n/a)."
+                        + " *_false = alarms raised over a whole fault-free day.",
                 "plan_margin", "date", "scenario", "fault_at", "truth_below_at", "tier1_at", "tier2_at", "tier3_at", "tier3_kind",
                 "tier3_lead_min", "tier2_false", "tier3_false");
         for (double margin : new double[] {0.0, 0.5}) {

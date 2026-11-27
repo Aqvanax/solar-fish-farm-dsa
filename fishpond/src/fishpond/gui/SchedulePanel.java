@@ -16,7 +16,6 @@ import fishpond.sim.WeatherYear;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
@@ -53,34 +52,28 @@ final class SchedulePanel extends JPanel {
     private final JComboBox<Double> margin = new JComboBox<>(new Double[] {0.0, 0.25, 0.5, 0.75});
     private final TimelineChart chart = new TimelineChart();
     private final DefaultTableModel table = new DefaultTableModel(new String[] {
-            "Cách lập lịch", "Tiền điện (đ)", "Điện lưới (kWh)", "Phút dưới ngưỡng (4 bể)", "Thời gian (ms)"}, 0);
+            "Scheduler", "Cost (VND)", "Grid (kWh)", "Min below", "Time (ms)"}, 0);
     private final JLabel status = new JLabel(" ");
 
     SchedulePanel(Farm farm) {
         super(new BorderLayout(6, 6));
         this.farm = farm;
         this.scheduler = new JComboBox<>(schedulers().keySet().toArray(String[]::new));
-        scheduler.setSelectedItem("(b) greedy độ khẩn cấp");
+        scheduler.setSelectedItem("(b) urgency greedy");
         margin.setSelectedItem(0.5);
 
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        controls.add(new JLabel("Ngày (2024):"));
-        controls.add(date);
-        controls.add(new JLabel("Cách lập lịch:"));
-        controls.add(scheduler);
-        controls.add(new JLabel("Biên an toàn (mg/L):"));
-        controls.add(margin);
-        JButton run = new JButton("Chạy");
+        JButton run = new JButton("Run");
         run.addActionListener(e -> run());
-        JButton compare = new JButton("So sánh tất cả");
+        JButton compare = new JButton("Compare all");
         compare.addActionListener(e -> compare());
-        controls.add(run);
-        controls.add(compare);
+        JPanel controls = Forms.controls(Forms.form("Day (2024):", date, "Scheduler:", scheduler,
+                "Safety margin (mg/L):", margin), Forms.row(run, compare));
 
         JTable results = new JTable(table);
+        Forms.widenFirstColumn(results, 190);
         JScrollPane tableScroll = new JScrollPane(results);
         tableScroll.setColumnHeaderView(results.getTableHeader());
-        tableScroll.setPreferredSize(new Dimension(900, 130));
+        tableScroll.setPreferredSize(new Dimension(560, 120));
         JPanel south = new JPanel(new BorderLayout());
         south.add(tableScroll, BorderLayout.CENTER);
         south.add(status, BorderLayout.SOUTH);
@@ -92,10 +85,10 @@ final class SchedulePanel extends JPanel {
 
     static Map<String, MultiTankScheduler> schedulers() {
         Map<String, MultiTankScheduler> s = new LinkedHashMap<>();
-        s.put("Luôn bật", new PerTankFarmScheduler(new AlwaysOnScheduler()));
-        s.put("Bật theo ngưỡng (+0.5)", new PerTankFarmScheduler(new ThresholdScheduler(0.5)));
-        s.put("(b) greedy độ khẩn cấp", new UrgencyGreedy());
-        s.put("(a) tuần tự (DP từng bể)", new SequentialScheduler());
+        s.put("Always on", new PerTankFarmScheduler(new AlwaysOnScheduler()));
+        s.put("On below threshold +0.5", new PerTankFarmScheduler(new ThresholdScheduler(0.5)));
+        s.put("(b) urgency greedy", new UrgencyGreedy());
+        s.put("(a) sequential DP", new SequentialScheduler());
         return s;
     }
 
@@ -167,31 +160,32 @@ final class SchedulePanel extends JPanel {
         chart.clear();
         List<TimelineChart.Series> oxygen = new ArrayList<>();
         for (int i = 0; i < tanks; i++) {
-            oxygen.add(new TimelineChart.Series("bể " + (i + 1), o.result().oxygenEndOfSlot()[i],
+            oxygen.add(new TimelineChart.Series("tank " + (i + 1), o.result().oxygenEndOfSlot()[i],
                     TimelineChart.PALETTE[i % TimelineChart.PALETTE.length]));
         }
-        chart.addLine("Oxy (mg/L)", 3, 9, p.oxygenThresholdMgL(), oxygen);
+        chart.addLine("Oxygen (mg/L)", 3, 9, p.oxygenThresholdMgL(), oxygen);
         String[] rows = new String[tanks];
         boolean[][] on = new boolean[tanks][];
         for (int i = 0; i < tanks; i++) {
-            rows[i] = "máy sục " + (i + 1);
+            rows[i] = "aerator " + (i + 1);
             on[i] = o.plan().tank(i).aeratorOn();
         }
-        chart.addOnOff("Bật/tắt", rows, on, new Color(0x1f77b4));
-        chart.addLine("Pin (kWh)", 0, o.model().batteryCapacityKwh(), o.model().batteryReserveKwh(),
-                List.of(new TimelineChart.Series("pin chung", o.result().batteryEndOfSlot(), new Color(0x2ca02c))));
+        chart.addOnOff("On/off", rows, on, new Color(0x1f77b4));
+        chart.addLine("Battery (kWh)", 0, o.model().batteryCapacityKwh(), o.model().batteryReserveKwh(),
+                List.of(new TimelineChart.Series("shared", o.result().batteryEndOfSlot(), new Color(0x2ca02c))));
         double[] price = new double[o.model().slots()];
         double[] solar = new double[o.model().slots()];
         for (int t = 0; t < price.length; t++) {
             price[t] = o.model().priceVndPerKwh(t);
             solar[t] = o.model().solarKwh(t);
         }
-        chart.addLine("Giá điện (đ/kWh)", 0, 4000, Double.NaN,
-                List.of(new TimelineChart.Series("giá EVN", price, new Color(0xd62728))));
-        chart.addLine("Mặt trời (kWh/khung)", 0, Math.max(0.1, Arrays.stream(solar).max().orElse(1)), Double.NaN,
-                List.of(new TimelineChart.Series("điện mặt trời", solar, new Color(0xff7f0e))));
-        status.setText(String.format("Đường đứt nét: ngưỡng oxy %.1f mg/L và mức pin dự phòng. "
-                + "Oxy vẽ từ mô phỏng liên tục, không phải mô hình rời rạc.", p.oxygenThresholdMgL()));
+        chart.addLine("Price (VND/kWh)", 0, 4000, Double.NaN,
+                List.of(new TimelineChart.Series("EVN tariff", price, new Color(0xd62728))));
+        chart.addLine("Solar (kWh/slot)", 0, Math.max(0.1, Arrays.stream(solar).max().orElse(1)), Double.NaN,
+                List.of(new TimelineChart.Series("solar", solar, new Color(0xff7f0e))));
+        status.setText(Forms.wrap(String.format("Dashed lines: oxygen threshold %.1f mg/L and battery reserve. "
+                + "Oxygen comes from the continuous simulation, not the discrete model.", p.oxygenThresholdMgL()),
+                440));
     }
 
     private LocalDate parseDate() {
@@ -202,7 +196,7 @@ final class SchedulePanel extends JPanel {
             }
             return d;
         } catch (DateTimeParseException e) {
-            JOptionPane.showMessageDialog(this, "Nhập ngày năm 2024 dạng yyyy-mm-dd (dữ liệu thời tiết chỉ có năm 2024).");
+            JOptionPane.showMessageDialog(this, "Enter a 2024 date as yyyy-mm-dd (weather data covers 2024 only).");
             return null;
         }
     }

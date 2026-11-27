@@ -20,9 +20,9 @@ final class F2Experiments {
     }
 
     Table realFarms() {
-        Table t = new Table("F2.1 Việc dời được trên dữ liệu thật: N bể x 7 ngày",
-                "Tuần nắng từ 08/04/2024. Khung miễn phí = điện mặt trời bị bỏ phí vì pin đầy"
-                        + " (sau lịch máy sục bật theo ngưỡng). Số = số lượt bơm-khung chạy miễn phí.",
+        Table t = new Table("F2.1 Deferrable jobs on real weather: N tanks x 7 days",
+                "Sunny week from 2024-04-08. A free slot = solar that would be wasted because the battery is full"
+                        + " (after the threshold aerator schedule). Numbers = free pump-slot runs.",
                 "tanks", "jobs", "slots_needed", "free_pump_slots", "fixed_hours", "edf", "max_flow",
                 "edf_ms", "max_flow_ms");
         for (int tanks : new int[] {4, 8, 12, 16, 20}) {
@@ -38,9 +38,9 @@ final class F2Experiments {
     }
 
     Table edfCounterexamples() {
-        Table t = new Table("F2.2 EDF so với luồng cực đại trên dữ liệu ngẫu nhiên",
-                "2000 bộ ngẫu nhiên mỗi dòng: 6 việc, 12 khung, cửa sổ tối đa 4 khung."
-                        + " Lý thuyết: EDF tối ưu khi mỗi khung chạy tối đa 1 bơm.",
+        Table t = new Table("F2.2 EDF versus max flow on random instances",
+                "2000 random instances per row: 6 jobs, 12 slots, windows of at most 4 slots."
+                        + " Theory: EDF is optimal when each slot runs at most 1 pump.",
                 "max_pumps_per_slot", "instances", "edf_loses", "mean_loss_when_loses", "max_loss");
         for (int cap : new int[] {1, 2, 3}) {
             int loses = 0;
@@ -63,9 +63,9 @@ final class F2Experiments {
     }
 
     Table scaling() {
-        Table t = new Table("F2.3 Thời gian chạy theo cỡ (dữ liệu ngẫu nhiên)",
-                "Số khung = 2 x số việc, cửa sổ 8 khung, tối đa 3 bơm/khung. EDF O((J+T+R) log J);"
-                        + " Edmonds–Karp O(V·E²) trường hợp xấu nhất.",
+        Table t = new Table("F2.3 Running time by size (random instances)",
+                "Slots = 2 x jobs, windows of 8 slots, at most 3 pumps per slot. EDF O((J+T+R) log J);"
+                        + " Edmonds–Karp O(V·E²) worst case.",
                 "jobs", "slots", "edf_p50_ms", "max_flow_p50_ms", "edf_used", "max_flow_used");
         for (int jobs : new int[] {100, 200, 400, 800, 1600}) {
             SyntheticPumpJobs.Instance in = SyntheticPumpJobs.generate(jobs, 2 * jobs, 8, 3, 7);

@@ -17,7 +17,6 @@ import fishpond.sim.TankDay;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -42,10 +41,11 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 
 /**
- * Home screen for the farmer ("Trại cá"): the 4 tanks as aquariums, sun /
+ * Home screen for the farmer ("Fish farm"): the 4 tanks as aquariums, sun /
  * battery / electricity price on top, an urgent alert as a red card, and the
  * day's saving. It replays the demo day: tank 2's aerator fails at 00:00 on
- * 2024-12-10. Algorithm names stay in the "Chi tiết kỹ thuật" window.
+ * 2024-12-10. Algorithm names stay in the "Technical details" window.
+ * Portrait layout (tanks 2 x 2) so it fits a phone screen and a printed page.
  */
 @SuppressWarnings("serial") // Swing panels are never serialised here.
 final class FarmViewPanel extends JPanel {
@@ -64,6 +64,9 @@ final class FarmViewPanel extends JPanel {
     private static final int MIN_FONT = 12;
     private static final int MAX_FONT = 26;
     private static final Color TEXT = new Color(0x263238);
+    /** Wrap width of the alert texts on a portrait screen, px. */
+    private static final int TEXT_WIDTH = 430;
+    private static final int ITEM_GAP = 26;
 
     private record TankRun(DiscretizedTankDayModel model, TankSchedule plan, SensorStream.Trace trace) {
     }
@@ -117,7 +120,7 @@ final class FarmViewPanel extends JPanel {
         peakSolar = Math.max(1e-9, Arrays.stream(solar).max().orElse(0));
 
         TankView.Sprites sprites = TankView.Sprites.load(new File("assets"));
-        JPanel grid = new JPanel(new GridLayout(1, n, 14, 0));
+        JPanel grid = new JPanel(new GridLayout((n + 1) / 2, 2, 14, 10));
         for (int i = 0; i < n; i++) {
             TankView v = new TankView(i + 1, farm.params().oxygenThresholdMgL(), sprites);
             tanks.add(v);
@@ -130,27 +133,23 @@ final class FarmViewPanel extends JPanel {
         urgent.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
         mild.setForeground(TEXT);
         saving.setForeground(TEXT);
-        saving.setText("Hôm nay tiết kiệm " + money(alwaysOn.costVnd() - planned.costVnd())
-                + " đ so với bật máy cả ngày");
-        JButton fast = button("▶ Tua nhanh 1 ngày", this::fastForward);
-        JButton details = button("Chi tiết kỹ thuật", openDetails);
+        saving.setText("Saved today: " + money(alwaysOn.costVnd() - planned.costVnd())
+                + " VND vs. aerators on all day");
+        JButton fast = button("▶ Fast-forward 1 day", this::fastForward);
+        JButton details = button("Technical details", openDetails);
         JButton smaller = button("A-", () -> setFontSize(fontSize - 2));
         JButton bigger = button("A+", () -> setFontSize(fontSize + 2));
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        buttons.add(fast);
-        buttons.add(details);
-        buttons.add(smaller);
-        buttons.add(bigger);
-        JPanel bottomRow = new JPanel(new BorderLayout());
-        bottomRow.add(saving, BorderLayout.WEST);
-        bottomRow.add(buttons, BorderLayout.EAST);
+        JPanel bottom = new JPanel(new GridLayout(0, 1, 0, 6));
+        bottom.add(saving);
+        bottom.add(Forms.row(fast, details));
+        bottom.add(Forms.row(smaller, bigger));
         JPanel south = new JPanel(new BorderLayout(0, 6));
         south.add(urgent, BorderLayout.NORTH);
         south.add(mild, BorderLayout.CENTER);
-        south.add(bottomRow, BorderLayout.SOUTH);
+        south.add(bottom, BorderLayout.SOUTH);
         texts.addAll(List.of(urgent, mild, saving, fast, details, smaller, bigger));
 
-        setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+        setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
         add(top, BorderLayout.NORTH);
         add(grid, BorderLayout.CENTER);
         add(south, BorderLayout.SOUTH);
@@ -246,7 +245,8 @@ final class FarmViewPanel extends JPanel {
         urgent.setVisible(first.isPresent());
         first.ifPresent(a -> urgent.setText(urgentText(a, m)));
         mild.setText(sorted.stream().filter(a -> !a.urgent()).findFirst()
-                .map(a -> String.format("Nhắc: bể %d — %s (lúc %s)", a.tank() + 1, headline(a), hhmm(a.minute())))
+                .map(a -> Forms.wrap(String.format("Note: tank %d, %s (at %s)", a.tank() + 1, headline(a),
+                        hhmm(a.minute())), TEXT_WIDTH))
                 .orElse(" "));
         revalidate();
     }
@@ -254,19 +254,19 @@ final class FarmViewPanel extends JPanel {
     /** Counts the rescue time down from when the alert was raised, so the card never shows a stale deadline. */
     private static String urgentText(Alert a, int now) {
         int left = a.rescueMinutes() - (now - a.minute());
-        String deadline = left >= 0 ? String.format("cần tới trong %d phút", left)
-                : String.format("đã quá hạn %d phút, tới ngay", -left);
-        return String.format("⚠  BỂ %d: %s — %s  (báo lúc %s)", a.tank() + 1, headline(a), deadline,
-                hhmm(a.minute()));
+        String deadline = left >= 0 ? String.format("go within %d min", left)
+                : String.format("overdue by %d min, go now", -left);
+        return Forms.wrap(String.format("⚠ TANK %d: %s, %s (raised %s)", a.tank() + 1, headline(a), deadline,
+                hhmm(a.minute())), TEXT_WIDTH);
     }
 
-    /** Farmer wording, no algorithm terms ("tầng 3" is the detector that finds a broken aerator). */
+    /** Farmer wording, no algorithm terms ("tier 3" is the detector that finds a broken aerator). */
     private static String headline(Alert a) {
         return switch (a.kind()) {
-            case AERATOR_FAILED -> "MÁY SỤC HỎNG";
-            case LOW_OXYGEN -> "OXY QUÁ THẤP";
-            case SENSOR_DRIFT -> "kiểm tra cảm biến oxy";
-            case FAST_DROP_UNKNOWN -> "oxy tụt nhanh, chưa rõ lý do";
+            case AERATOR_FAILED -> "AERATOR FAILED";
+            case LOW_OXYGEN -> "OXYGEN TOO LOW";
+            case SENSOR_DRIFT -> "check the oxygen sensor";
+            case FAST_DROP_UNKNOWN -> "fast oxygen drop, cause unknown";
         };
     }
 
@@ -322,7 +322,11 @@ final class FarmViewPanel extends JPanel {
 
         @Override
         public Dimension getPreferredSize() {
-            return new Dimension(100, fontSize * 2 + 24);
+            return new Dimension(100, 2 * rowHeight() + 8);
+        }
+
+        private int rowHeight() {
+            return fontSize + 18;
         }
 
         @Override
@@ -332,12 +336,13 @@ final class FarmViewPanel extends JPanel {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             Font bold = new Font(MainWindow.FONT, Font.BOLD, fontSize + 4);
             Font plain = new Font(MainWindow.FONT, Font.PLAIN, fontSize + 2);
-            int base = getHeight() / 2 + fontSize / 2;
+            // Row 1: clock and date. Row 2: sun, battery, price (two rows fit a phone-width screen).
+            int row = rowHeight();
+            text(g, String.format("%s  10 Dec 2024", hhmm(shownMinute)), bold, TEXT, 0, row / 2 + fontSize / 2);
+            int cy = row + row / 2;
+            int base = cy + fontSize / 2;
             int x = 0;
-            x = text(g, String.format("%s  ngày 10/12/2024", hhmm(shownMinute)), bold, TEXT, x, base) + 40;
-
             int r = fontSize;
-            int cy = getHeight() / 2;
             g.setColor(sun > 0 ? new Color(0xf9a825) : new Color(0x90a4ae));
             g.fill(new Ellipse2D.Double(x, cy - r / 2.0, r, r));
             if (sun > 0) {
@@ -348,8 +353,8 @@ final class FarmViewPanel extends JPanel {
                             (int) (cx + Math.cos(a) * r), (int) (cy + Math.sin(a) * r));
                 }
             }
-            String sky = sun <= 0 ? "Trời tối" : sun < 0.35 ? "Nắng yếu" : "Nắng tốt";
-            x = text(g, sky, plain, TEXT, x + r + 12, base) + 40;
+            String sky = sun <= 0 ? "Night" : sun < 0.35 ? "Weak sun" : "Good sun";
+            x = text(g, sky, plain, TEXT, x + r + 10, base) + ITEM_GAP;
 
             int bw = (int) (fontSize * 2.6);
             int bh = (int) (fontSize * 1.3);
@@ -358,15 +363,15 @@ final class FarmViewPanel extends JPanel {
             g.setColor(TEXT);
             g.drawRect(x, cy - bh / 2, bw, bh);
             g.fillRect(x + bw, cy - bh / 4, 4, bh / 2);
-            x = text(g, String.format("Pin %.0f%%", charge * 100), plain, TEXT, x + bw + 12, base) + 40;
+            x = text(g, String.format("Battery %.0f%%", charge * 100), plain, TEXT, x + bw + 10, base) + ITEM_GAP;
 
-            x = text(g, "Giá điện: ", plain, TEXT, x, base);
+            x = text(g, "Grid price: ", plain, TEXT, x, base);
             if (price <= EvnTariff.OFF_PEAK) {
-                text(g, "THẤP", bold, TankView.GOOD, x, base);
+                text(g, "LOW", bold, TankView.GOOD, x, base);
             } else if (price >= EvnTariff.PEAK) {
-                text(g, "CAO ĐIỂM", bold, TankView.BAD, x, base);
+                text(g, "PEAK", bold, TankView.BAD, x, base);
             } else {
-                text(g, "BÌNH THƯỜNG", bold, TankView.WATCH, x, base);
+                text(g, "NORMAL", bold, TankView.WATCH, x, base);
             }
             g.dispose();
         }

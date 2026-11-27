@@ -23,10 +23,10 @@ public final class Experiments {
         Path out = Path.of("results");
         Files.createDirectories(out);
         Farm farm = Farm.loadDefault();
-        StringBuilder md = new StringBuilder("# Kết quả thí nghiệm\n\nChạy lúc "
+        StringBuilder md = new StringBuilder("# Experiment results\n\nRun at "
                 + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
                 + ", Java " + Runtime.version() + ", " + Runtime.getRuntime().availableProcessors()
-                + " CPU. Thời gian là đồng hồ thật trên máy này, chỉ để so sánh tương đối.\n\n");
+                + " CPUs. Times are wall-clock on this machine, for relative comparison only.\n\n");
 
         if (only.equals("all") || only.equals("f1")) {
             F1Experiments f1 = new F1Experiments(farm);
@@ -35,6 +35,9 @@ public final class Experiments {
             write(md, out, "f1_3_exact_answer_key", f1.exactAnswerKey());
             write(md, out, "f1_4_exact_scaling", f1.exactScaling());
             write(md, out, "f1_5_tank_orders", f1.tankOrders());
+            F1ScalingExperiments f1b = new F1ScalingExperiments(farm, WeatherYear.load(WeatherYear.DEFAULT_FILE));
+            write(md, out, "f1_6_tank_scaling", f1b.tankScaling());
+            write(md, out, "f1_7_money_vs_kwh", f1b.moneyVsKwh());
         }
         if (only.equals("all") || only.equals("f2")) {
             F2Experiments f2 = new F2Experiments(WeatherYear.load(WeatherYear.DEFAULT_FILE));
@@ -46,6 +49,7 @@ public final class Experiments {
             F3Experiments f3 = new F3Experiments(farm);
             write(md, out, "f3_1_structures", f3.structures());
             write(md, out, "f3_2_alarm_tiers", f3.alarmTiers());
+            write(md, out, "f3_3_year_throughput", new F3ThroughputExperiment(farm).throughput());
         }
         String name = only.equals("all") ? "RESULTS.md" : "RESULTS_" + only + ".md";
         Files.writeString(out.resolve(name), md);

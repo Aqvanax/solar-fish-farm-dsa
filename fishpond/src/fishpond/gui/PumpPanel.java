@@ -13,7 +13,6 @@ import fishpond.sim.WeatherYear;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -23,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -45,27 +43,22 @@ final class PumpPanel extends JPanel {
     private final JComboBox<String> shown = new JComboBox<>(schedulers().keySet().toArray(String[]::new));
     private final TimelineChart chart = new TimelineChart();
     private final DefaultTableModel table = new DefaultTableModel(new String[] {
-            "Cách xếp", "Lượt bơm miễn phí", "Lượt cần", "Thời gian (ms)"}, 0);
+            "Method", "Free runs", "Runs needed", "Time (ms)"}, 0);
 
     PumpPanel(WeatherYear weather) {
         super(new BorderLayout(6, 6));
         this.weather = weather;
-        shown.setSelectedItem("Luồng cực đại (Edmonds–Karp)");
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        controls.add(new JLabel("Tuần bắt đầu (2024):"));
-        controls.add(start);
-        controls.add(new JLabel("Số bể:"));
-        controls.add(tanks);
-        controls.add(new JLabel("Vẽ ngày 1 theo:"));
-        controls.add(shown);
-        JButton run = new JButton("Chạy 7 ngày");
+        shown.setSelectedItem("Max flow (Edmonds-Karp)");
+        JButton run = new JButton("Run 7 days");
         run.addActionListener(e -> run());
-        controls.add(run);
+        JPanel controls = Forms.controls(Forms.form("Week starts (2024):", start, "Tanks:", tanks,
+                "Draw day 1 of:", shown), Forms.row(run));
 
         JTable results = new JTable(table);
+        Forms.widenFirstColumn(results, 190);
         JScrollPane tableScroll = new JScrollPane(results);
         tableScroll.setColumnHeaderView(results.getTableHeader());
-        tableScroll.setPreferredSize(new Dimension(900, 100));
+        tableScroll.setPreferredSize(new Dimension(560, 90));
         add(controls, BorderLayout.NORTH);
         add(new JScrollPane(chart), BorderLayout.CENTER);
         add(tableScroll, BorderLayout.SOUTH);
@@ -73,9 +66,9 @@ final class PumpPanel extends JPanel {
 
     private static Map<String, PumpScheduler> schedulers() {
         Map<String, PumpScheduler> s = new LinkedHashMap<>();
-        s.put("Giờ cố định từ 06:00", new FixedHoursScheduler());
+        s.put("Fixed hours from 06:00", new FixedHoursScheduler());
         s.put("EDF (priority queue)", new EdfScheduler());
-        s.put("Luồng cực đại (Edmonds–Karp)", new MaxFlowPumpScheduler());
+        s.put("Max flow (Edmonds-Karp)", new MaxFlowPumpScheduler());
         return s;
     }
 
@@ -84,7 +77,7 @@ final class PumpPanel extends JPanel {
         try {
             day = LocalDate.parse(start.getText().trim());
         } catch (DateTimeParseException e) {
-            JOptionPane.showMessageDialog(this, "Nhập ngày năm 2024 dạng yyyy-mm-dd.");
+            JOptionPane.showMessageDialog(this, "Enter a 2024 date as yyyy-mm-dd.");
             return;
         }
         SyntheticPumpJobs.Instance in = PumpWorkload.scaledFarm(weather, (Integer) tanks.getSelectedItem(),
@@ -129,10 +122,10 @@ final class PumpPanel extends JPanel {
         }
         double top = Math.max(1, Arrays.stream(cap).max().orElse(1));
         chart.clear();
-        chart.addLine("Bơm chạy được miễn phí / khung (ngày 1)", 0, top, Double.NaN, List.of(
-                new TimelineChart.Series("sức chứa (điện thừa)", cap, new Color(0xff7f0e)),
-                new TimelineChart.Series("đã dùng", used, new Color(0x1f77b4))));
-        chart.addOnOff("Việc được xếp (ngày 1)", names.toArray(String[]::new), rows.toArray(boolean[][]::new),
+        chart.addLine("Free pump runs per slot (day 1)", 0, top, Double.NaN, List.of(
+                new TimelineChart.Series("capacity (spare solar)", cap, new Color(0xff7f0e)),
+                new TimelineChart.Series("used", used, new Color(0x1f77b4))));
+        chart.addOnOff("Jobs placed (day 1)", names.toArray(String[]::new), rows.toArray(boolean[][]::new),
                 new Color(0x2ca02c));
     }
 }

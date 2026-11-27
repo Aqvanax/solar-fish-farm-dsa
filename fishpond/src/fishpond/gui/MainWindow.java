@@ -17,7 +17,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
 
-/** The three tabs: F1 scheduling, F2 pumps, F3 alarms. */
+/** The farm screen, and the three technical tabs: F1 scheduling, F2 pumps, F3 alarms. */
 public final class MainWindow {
 
     static final String FONT = "DejaVu Sans";
@@ -25,7 +25,7 @@ public final class MainWindow {
     private MainWindow() {
     }
 
-    /** DejaVu Sans has every Vietnamese letter; the JDK default font misses some (e.g. "ụ"). */
+    /** DejaVu Sans has the symbols the screens use (✔ ⚠ ✖ ▶); the JDK default font misses some. */
     static void useVietnameseFont() {
         boolean present = Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment()
                 .getAvailableFontFamilyNames()).contains(FONT);
@@ -41,18 +41,18 @@ public final class MainWindow {
 
     public static JTabbedPane tabs(Farm farm, WeatherYear weather) {
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("F1 Lập lịch máy sục", new SchedulePanel(farm));
-        tabs.addTab("F2 Việc dời được", new PumpPanel(weather));
-        tabs.addTab("F3 Cảnh báo", new AlarmPanel(farm));
+        tabs.addTab("F1 Aerators", new SchedulePanel(farm));
+        tabs.addTab("F2 Pump jobs", new PumpPanel(weather));
+        tabs.addTab("F3 Alarms", new AlarmPanel(farm));
         return tabs;
     }
 
     public static void open(Farm farm, WeatherYear weather) {
         useVietnameseFont();
-        JFrame frame = new JFrame("Ao cá rô phi điện mặt trời");
+        JFrame frame = new JFrame("Solar fish farm");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setContentPane(new FarmViewPanel(farm, () -> openDetails(farm, weather)));
-        frame.setSize(new Dimension(1360, 860));
+        frame.setSize(Forms.PORTRAIT);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
@@ -62,9 +62,9 @@ public final class MainWindow {
     /** The three technical tabs, in their own window so the farm screen stays visible. */
     private static void openDetails(Farm farm, WeatherYear weather) {
         if (details == null) {
-            details = new JFrame("Chi tiết kỹ thuật");
+            details = new JFrame("Technical details");
             details.setContentPane(tabs(farm, weather));
-            details.setSize(new Dimension(1360, 860));
+            details.setSize(Forms.PORTRAIT);
             details.setLocationByPlatform(true);
         }
         details.setVisible(true);
@@ -105,9 +105,9 @@ public final class MainWindow {
     }
 
     private static void save(Component c, File file) throws IOException {
-        c.setSize(1360, 860);
+        c.setSize(Forms.PORTRAIT);
         layout(c);
-        BufferedImage img = new BufferedImage(1360, 860, BufferedImage.TYPE_INT_RGB);
+        BufferedImage img = new BufferedImage(Forms.PORTRAIT.width, Forms.PORTRAIT.height, BufferedImage.TYPE_INT_RGB);
         c.printAll(img.getGraphics());
         ImageIO.write(img, "png", file);
     }

@@ -19,7 +19,7 @@ import javax.swing.JComponent;
 
 /**
  * One tank drawn for the farmer: water colour follows oxygen, bubbles only while
- * the aerator draws power, fish swim up to the surface ("nổi đầu") when oxygen is
+ * the aerator draws power, fish swim up to the surface to gulp air when oxygen is
  * below the threshold. The status under the tank is word + symbol + colour.
  * Sprites are small pixel art scaled by whole numbers with nearest-neighbour.
  */
@@ -34,7 +34,7 @@ final class TankView extends JComponent {
     private static final Color SAND = new Color(0xc9a66b);
     private static final Color FRAME = new Color(0x37474f);
     private static final Color TEXT = new Color(0x263238);
-    /** Above the threshold but closer than this counts as "Theo dõi". */
+    /** Above the threshold but closer than this counts as "Watch". */
     private static final double WATCH_BAND = 0.5;
     private static final int FISH = 3;
     private static final int FISH_SCALE = 4;
@@ -91,7 +91,7 @@ final class TankView extends JComponent {
         this.threshold = threshold;
         this.sprites = sprites;
         phase = number * 1.7; // tanks out of step, so the fish don't swim in lockstep
-        setPreferredSize(new Dimension(300, 520));
+        setPreferredSize(new Dimension(280, 360));
     }
 
     void show(double oxygenMgL, boolean running) {
@@ -123,7 +123,7 @@ final class TankView extends JComponent {
         int h = Math.max(120, getHeight() - y - statusHeight - 8);
         g.setFont(new Font(MainWindow.FONT, Font.BOLD, fontSize + 4));
         g.setColor(TEXT);
-        g.drawString("Bể " + number, x, fontSize + 8);
+        g.drawString("Tank " + number, x, fontSize + 8);
         drawTank(g, x, y, w, h);
         drawStatus(g, x, y + h + fontSize + 14);
         g.dispose();
@@ -184,16 +184,16 @@ final class TankView extends JComponent {
         String word;
         Color colour;
         if (Double.isNaN(oxygen)) {
-            word = "… Chưa có số đo";
+            word = "… No reading yet";
             colour = Color.GRAY;
         } else if (oxygen >= threshold + WATCH_BAND) {
-            word = "✔ Tốt";
+            word = "✔ Good";
             colour = GOOD;
         } else if (oxygen >= threshold) {
-            word = "⚠ Theo dõi";
+            word = "⚠ Watch";
             colour = WATCH;
         } else {
-            word = "✖ Thiếu oxy";
+            word = "✖ Low oxygen";
             colour = BAD;
         }
         g.setFont(new Font(MainWindow.FONT, Font.BOLD, fontSize + 4));
@@ -202,8 +202,8 @@ final class TankView extends JComponent {
         g.setFont(new Font(MainWindow.FONT, Font.PLAIN, fontSize));
         g.setColor(TEXT);
         int line = fontSize + 8;
-        g.drawString(String.format("Oxy %.1f mg/L (cần ≥ %.0f)", oxygen, threshold), x, y + line);
-        g.drawString("Máy sục: " + (aeratorRunning ? "đang chạy" : "tắt"), x, y + 2 * line);
+        g.drawString(String.format("O2 %.1f mg/L (need ≥ %.0f)", oxygen, threshold), x, y + line);
+        g.drawString("Aerator: " + (aeratorRunning ? "running" : "off"), x, y + 2 * line);
     }
 
     private Color waterColor() {

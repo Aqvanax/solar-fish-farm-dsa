@@ -36,11 +36,11 @@ final class F3ThroughputExperiment {
     }
 
     Table throughput() {
-        Table t = new Table("F3.3 Cả năm 2024 x 4 bể qua bộ theo dõi tầng 1 + tầng 3",
-                "Mỗi phút một số đo; mỗi bể-ngày một TankMonitor (2 trung vị hai heap cửa sổ 15, 2 hysteresis,"
-                        + " xu hướng phần dư cửa sổ 60). Đo riêng từng lần update() bằng System.nanoTime;"
-                        + " timer_overhead_us = một cặp nanoTime rỗng (đã gồm trong các cột). per_core_streams ="
-                        + " số luồng cảm biến một nhân CPU theo kịp khi mỗi luồng đo 1 lần/60 s.",
+        Table t = new Table("F3.3 All of 2024 x 4 tanks through the tier 1 + tier 3 monitor",
+                "One reading per minute; one TankMonitor per tank-day (2 two-heap medians with window 15, 2 hysteresis,"
+                        + " residual trend with window 60). Each update() timed with System.nanoTime;"
+                        + " timer_overhead_us = one empty nanoTime pair (included in the columns). per_core_streams ="
+                        + " sensor streams one CPU core keeps up with at one reading per 60 s.",
                 "readings", "total_s", "readings_per_s", "mean_us", "p50_us", "p95_us", "p99_us", "max_us",
                 "timer_overhead_us", "per_core_streams");
         List<TankRun> runs = prepare();

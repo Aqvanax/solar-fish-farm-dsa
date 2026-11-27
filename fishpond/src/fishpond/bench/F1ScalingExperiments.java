@@ -54,12 +54,12 @@ final class F1ScalingExperiments {
     }
 
     Table tankScaling() {
-        Table t = new Table("F1.6 Theo số bể N: thời gian chạy và độ an toàn",
-                "Trại phóng to từ 4 bể (pin và tấm pin tăng theo N). 12 ngày (ngày 15 mỗi tháng), lập lịch với"
-                        + " biên " + PLANNING_MARGIN + " mg/L, chấm bằng mô phỏng liên tục. Chi phí và phút dưới"
-                        + " ngưỡng là trung bình cho MỘT bể một ngày, để so được giữa các N. exact_states_per_slot"
-                        + " = số trạng thái mỗi khung mà (c) sẽ cần (" + EXACT_BATTERY_LEVELS
-                        + " mức pin x 37^N mức oxy).",
+        Table t = new Table("F1.6 Number of tanks N: running time and safety",
+                "Farm scaled from 4 tanks (battery and panels grow with N). 12 days (15th of each month), planned with"
+                        + " margin " + PLANNING_MARGIN + " mg/L, scored by the continuous simulation. Cost and minutes below"
+                        + " the threshold are per ONE tank per day, so different N compare. exact_states_per_slot"
+                        + " = states per slot that (c) would need (" + EXACT_BATTERY_LEVELS
+                        + " battery levels x 37^N oxygen levels).",
                 "tanks", "scheduler", "p50_ms", "max_ms", "cost_vnd_per_tank_day", "min_below_per_tank_day",
                 "exact_states_per_slot");
         for (int n : TANKS) {
@@ -106,11 +106,11 @@ final class F1ScalingExperiments {
     }
 
     Table moneyVsKwh() {
-        Table t = new Table("F1.7 Cùng một DP, hai trọng số cạnh: tiền (đồng) hoặc điện mua lưới (kWh)",
-                "DP một bể (201 mức pin), cộng 4 bể, trung bình mỗi ngày. Trọng số tiền = kWh x giá EVN của"
-                        + " khung; trọng số kWh = kWh (hòa thì so tiền). Cả hai lịch chấm trên cùng mô hình rời"
-                        + " rạc. changed_tank_days = số bể-ngày mà hai lịch khác nhau. Cấu hình 2 buộc phải mua"
-                        + " điện lưới (tuần mưa, pin rỗng đầu ngày) để xem đổi trọng số có đổi lịch không.",
+        Table t = new Table("F1.7 One DP, two edge weights: money (VND) or grid energy (kWh)",
+                "Single-tank DP (201 battery levels), summed over 4 tanks, mean per day. Money weight = kWh x EVN price of the"
+                        + " slot; kWh weight = kWh (ties broken by money). Both plans scored on the same discrete"
+                        + " model. changed_tank_days = tank-days where the two plans differ. Configuration 2 forces grid"
+                        + " purchases (rainy week, empty battery at dawn) to see whether the weight changes the plan.",
                 "config", "days", "money_plan_vnd", "money_plan_kwh", "kwh_plan_vnd", "kwh_plan_kwh",
                 "changed_tank_days");
         List<LocalDate> rainyWeek = new ArrayList<>();

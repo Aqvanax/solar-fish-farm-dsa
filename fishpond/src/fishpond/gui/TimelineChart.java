@@ -29,7 +29,7 @@ final class TimelineChart extends JPanel {
     private record LineLane(String title, double min, double max, double guide, List<Series> series)
             implements Lane {
         public int height() {
-            return 130;
+            return 105;
         }
     }
 
@@ -42,7 +42,7 @@ final class TimelineChart extends JPanel {
     static final Color[] PALETTE = {new Color(0x1f77b4), new Color(0xd62728), new Color(0x2ca02c),
             new Color(0x9467bd), new Color(0xff7f0e), new Color(0x8c564b)};
 
-    private static final int LEFT = 96;
+    private static final int LEFT = 84;
     private static final int RIGHT = 16;
     private static final int GAP = 10;
     private static final int AXIS = 24;
@@ -74,7 +74,7 @@ final class TimelineChart extends JPanel {
         for (Lane l : lanes) {
             h += l.height() + GAP;
         }
-        setPreferredSize(new Dimension(600, h));
+        setPreferredSize(new Dimension(540, h));
         revalidate();
         repaint();
     }

@@ -47,8 +47,8 @@ final class F1Experiments {
     }
 
     Table batteryLevels() {
-        Table t = new Table("F1.1 DP một bể: số mức pin vs chi phí và thời gian",
-                "Bể 1, pin đầu ngày 2 kWh. Chi phí theo mô hình rời rạc (đồng/ngày).",
+        Table t = new Table("F1.1 Single-tank DP: battery levels versus cost and time",
+                "Tank 1, battery 2 kWh at dawn. Cost on the discrete model (VND/day).",
                 "date", "battery_levels", "states_per_slot", "cost_vnd", "p50_ms", "p95_ms");
         for (LocalDate date : List.of(SUNNY, RAINY)) {
             DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, farm.tankDay(date, 1),
@@ -62,10 +62,10 @@ final class F1Experiments {
     }
 
     Table farmSchedulers() throws IOException {
-        Table t = new Table("F1.2 Bốn bể: các cách lập lịch vs biên an toàn",
-                "12 ngày (ngày 15 mỗi tháng 2024), mỗi ngày độc lập, pin đầu ngày " + START_BATTERY
-                        + " kWh. Lập lịch với ngưỡng 5 + biên; chấm bằng mô phỏng liên tục với ngưỡng thật 5 mg/L."
-                        + " Phút dưới ngưỡng cộng cả 4 bể.",
+        Table t = new Table("F1.2 Four tanks: schedulers versus safety margin",
+                "12 days (15th of each month of 2024), each day independent, battery at dawn " + START_BATTERY
+                        + " kWh. Planned with threshold 5 + margin; scored by the continuous simulation against the real 5 mg/L."
+                        + " Minutes below the threshold summed over the 4 tanks.",
                 "margin_mgL", "scheduler", "mean_cost_vnd_per_day", "mean_grid_kwh", "mean_min_below",
                 "max_min_below", "p50_ms");
         FarmEvaluator evaluator = new FarmEvaluator(farm);
@@ -116,9 +116,9 @@ final class F1Experiments {
     }
 
     Table exactAnswerKey() {
-        Table t = new Table("F1.3 DP chính xác (c) làm đáp án cho (a) và (b), cỡ nhỏ",
-                "Cửa sổ 24 khung (6 giờ), 13 mức oxy, (c) dùng 10 mức pin, pin đầu cửa sổ 3 kWh."
-                        + " Khoảng cách = chi phí / chi phí (c) - 1, theo mô hình rời rạc.",
+        Table t = new Table("F1.3 Exact DP (c) as the answer key for (a) and (b), small size",
+                "Window of 24 slots (6 hours), 13 oxygen levels, (c) with 10 battery levels, battery 3 kWh at the start."
+                        + " Gap = cost / cost of (c) - 1, on the discrete model.",
                 "date", "window_start_slot", "scheduler", "slots_below", "cost_vnd", "gap_vs_exact_pct", "ms");
         for (LocalDate date : List.of(SUNNY, RAINY)) {
             DiscretizedFarmDayModel day = smallFarm(date);
@@ -144,8 +144,8 @@ final class F1Experiments {
     }
 
     Table exactScaling() {
-        Table t = new Table("F1.4 DP chính xác (c): thời gian theo độ dài cửa sổ",
-                "Cùng cấu hình F1.3, ngày nắng, bắt đầu 16:00. Số trạng thái mỗi khung = B·D^N = 10·13^4.",
+        Table t = new Table("F1.4 Exact DP (c): time versus window length",
+                "Same setup as F1.3, sunny day, starting 16:00. States per slot = B·D^N = 10·13^4.",
                 "slots", "states_per_slot", "states_total", "ms");
         DiscretizedFarmDayModel day = smallFarm(SUNNY);
         ExactFarmDp exact = new ExactFarmDp(10);
@@ -159,8 +159,8 @@ final class F1Experiments {
     }
 
     Table tankOrders() {
-        Table t = new Table("F1.5 Lập lịch tuần tự (a): cả 24 thứ tự bể",
-                "Ngày đầy đủ, 37 mức oxy. So quy tắc \"khẩn cấp nhất trước\" với thứ tự tốt nhất/tệ nhất; chi phí rời rạc.",
+        Table t = new Table("F1.5 Sequential scheduling (a): all 24 tank orders",
+                "Full day, 37 oxygen levels. The \"most urgent first\" rule versus the best and worst order; discrete cost.",
                 "date", "urgency_order", "urgency_cost", "best_order", "best_cost", "worst_cost", "greedy_cost");
         for (LocalDate date : List.of(SUNNY, RAINY)) {
             DiscretizedFarmDayModel m = DiscretizedFarmDayModel.standard(farm, date, START_OXYGEN, START_BATTERY);
