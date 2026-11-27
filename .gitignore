@@ -1,0 +1,26 @@
+# The repository holds only the README, the code (with the data and sprites it needs), the GUI and the report.
+
+# build output
+fishpond/bin/
+__pycache__/
+
+# experiment output (rebuilt by fishpond/bench.sh) and working notes
+fishpond/results/
+fishpond/docs/
+fishpond/.zed/
+
+# report: committed once the draft is complete
+report/
+
+# everything else in this folder (course material, design notes, other data)
+/*.pdf
+/*.png
+/*.md
+!/README.md
+/data/
+/tools/
+
+# one README only (at the root)
+fishpond/README.md
+fishpond/data/README.md
+fishpond/src/practice/README.md
