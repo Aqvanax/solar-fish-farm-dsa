@@ -30,9 +30,7 @@ public final class SequentialScheduler implements MultiTankScheduler {
     public FarmSchedule plan(FarmDayModel model) {
         int tanks = model.tanks();
         int[] order = fixedOrder != null ? fixedOrder.clone() : urgencyOrder(model);
-        if (order.length != tanks) {
-            throw new IllegalArgumentException("order lists " + order.length + " tanks, farm has " + tanks);
-        }
+        requirePermutation(order, tanks);
         boolean[][] on = new boolean[tanks][];
         int[] runningSoFar = new int[model.slots()];
         for (int tank : order) {
@@ -42,6 +40,21 @@ public final class SequentialScheduler implements MultiTankScheduler {
             }
         }
         return new FarmSchedule(on);
+    }
+
+    /** Every tank exactly once; otherwise a tank would be planned twice and another never. */
+    private static void requirePermutation(int[] order, int tanks) {
+        if (order.length != tanks) {
+            throw new IllegalArgumentException("order lists " + order.length + " tanks, farm has " + tanks);
+        }
+        boolean[] seen = new boolean[tanks];
+        for (int tank : order) {
+            if (tank < 0 || tank >= tanks || seen[tank]) {
+                throw new IllegalArgumentException("order " + Arrays.toString(order)
+                        + " must list each tank 0.." + (tanks - 1) + " exactly once");
+            }
+            seen[tank] = true;
+        }
     }
 
     static int[] urgencyOrder(FarmDayModel model) {

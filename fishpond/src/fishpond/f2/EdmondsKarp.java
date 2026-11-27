@@ -22,6 +22,10 @@ public final class EdmondsKarp implements MaxFlow {
     private final List<Integer> head = new ArrayList<>();
     private final List<Integer> residual = new ArrayList<>();
     private final List<Integer> capacity = new ArrayList<>();
+    /** The pair the residual graph already carries a flow for, and that flow; -1 before the first call. */
+    private int solvedSource = -1;
+    private int solvedSink = -1;
+    private long solvedFlow;
 
     public EdmondsKarp(int vertexCount) {
         if (vertexCount < 2) {
@@ -54,7 +58,15 @@ public final class EdmondsKarp implements MaxFlow {
         if (source == sink) {
             throw new IllegalArgumentException("source and sink must differ");
         }
-        long total = 0;
+        // A second call keeps augmenting the flow already in the residual graph (it finds
+        // nothing new unless edges were added), so it still returns the whole max flow.
+        if (solvedSource >= 0 && (solvedSource != source || solvedSink != sink)) {
+            throw new IllegalStateException("network already carries a flow from " + solvedSource + " to "
+                    + solvedSink + "; build a new one for " + source + " -> " + sink);
+        }
+        solvedSource = source;
+        solvedSink = sink;
+        long total = solvedFlow;
         int[] via = new int[vertexCount];
         while (findPath(source, sink, via)) {
             int bottleneck = Integer.MAX_VALUE;
@@ -68,6 +80,7 @@ public final class EdmondsKarp implements MaxFlow {
             }
             total += bottleneck;
         }
+        solvedFlow = total;
         return total;
     }
 

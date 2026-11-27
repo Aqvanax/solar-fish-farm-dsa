@@ -16,6 +16,7 @@ public final class MaxFlowPumpScheduler implements PumpScheduler {
 
     @Override
     public PumpAssignment schedule(List<PumpJob> jobs, int[] freeCapacity) {
+        PumpScheduler.requireValidCapacity(freeCapacity);
         int jobCount = jobs.size();
         int slots = freeCapacity.length;
         int source = 0;

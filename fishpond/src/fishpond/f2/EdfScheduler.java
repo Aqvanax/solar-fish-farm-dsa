@@ -18,6 +18,7 @@ public final class EdfScheduler implements PumpScheduler {
 
     @Override
     public PumpAssignment schedule(List<PumpJob> jobs, int[] freeCapacity) {
+        PumpScheduler.requireValidCapacity(freeCapacity);
         int slots = freeCapacity.length;
         int[] remaining = new int[jobs.size()];
         List<List<Integer>> opening = new ArrayList<>();

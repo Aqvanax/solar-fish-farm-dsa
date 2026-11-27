@@ -37,7 +37,10 @@ public final class TwoHeapMedian implements SlidingMedian {
     }
 
     @Override
-    public void add(double value) {
+    public void add(double raw) {
+        // -0.0 == 0.0 for <=, but they are different Double keys in pending and in the
+        // heaps' order, so a 0.0 could be counted in the wrong heap. Store one zero only.
+        double value = raw + 0.0;
         int slot = (int) (added % window);
         boolean full = added >= window;
         double leaving = ring[slot];

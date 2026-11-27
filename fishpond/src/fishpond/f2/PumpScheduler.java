@@ -15,4 +15,14 @@ import java.util.List;
 public interface PumpScheduler {
 
     PumpAssignment schedule(List<PumpJob> jobs, int[] freeCapacity);
+
+    /** Shared input check, so every scheduler rejects the same bad input the same way. */
+    static void requireValidCapacity(int[] freeCapacity) {
+        for (int t = 0; t < freeCapacity.length; t++) {
+            if (freeCapacity[t] < 0) {
+                throw new IllegalArgumentException("free capacity of slot " + t + " is " + freeCapacity[t]
+                        + "; it must be >= 0");
+            }
+        }
+    }
 }

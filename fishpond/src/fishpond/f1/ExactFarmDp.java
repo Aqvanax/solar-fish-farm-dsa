@@ -31,11 +31,15 @@ public final class ExactFarmDp implements MultiTankScheduler {
         this.maxStates = maxStates;
     }
 
-    /** States per slot for this model, B·D^N. */
+    /** States per slot for this model, B·D^N; Long.MAX_VALUE when that does not fit in a long. */
     public long statesPerSlot(FarmDayModel model) {
         long s = batteryLevels;
-        for (int i = 0; i < model.tanks(); i++) {
-            s *= model.oxygenLevels();
+        try {
+            for (int i = 0; i < model.tanks(); i++) {
+                s = Math.multiplyExact(s, model.oxygenLevels());
+            }
+        } catch (ArithmeticException overflow) {
+            return Long.MAX_VALUE;
         }
         return s;
     }
@@ -43,7 +47,8 @@ public final class ExactFarmDp implements MultiTankScheduler {
     @Override
     public FarmSchedule plan(FarmDayModel model) {
         long size = statesPerSlot(model);
-        if (size * model.slots() > maxStates) {
+        // A plain size * slots can wrap to a small or negative number and slip past the limit.
+        if (size > maxStates / Math.max(1, model.slots())) {
             throw new IllegalArgumentException("exact DP needs " + size + " states x " + model.slots()
                     + " slots > limit " + maxStates + "; use fewer tanks, levels or slots");
         }
