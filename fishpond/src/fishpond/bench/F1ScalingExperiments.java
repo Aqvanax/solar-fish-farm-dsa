@@ -107,35 +107,41 @@ final class F1ScalingExperiments {
 
     Table moneyVsKwh() {
         Table t = new Table("F1.7 Cùng một DP, hai trọng số cạnh: tiền (đồng) hoặc điện mua lưới (kWh)",
-                "DP một bể (201 mức pin), 4 bể x 12 ngày. Trọng số tiền = kWh x giá EVN của khung; trọng số"
-                        + " kWh = kWh (hòa thì so tiền). Cả hai lịch chấm trên cùng mô hình rời rạc, cộng 4 bể."
-                        + " changed_tank_days = số bể-ngày mà hai lịch khác nhau.",
-                "date", "money_plan_vnd", "money_plan_kwh", "kwh_plan_vnd", "kwh_plan_kwh", "changed_tank_days");
+                "DP một bể (201 mức pin), cộng 4 bể, trung bình mỗi ngày. Trọng số tiền = kWh x giá EVN của"
+                        + " khung; trọng số kWh = kWh (hòa thì so tiền). Cả hai lịch chấm trên cùng mô hình rời"
+                        + " rạc. changed_tank_days = số bể-ngày mà hai lịch khác nhau. Cấu hình 2 buộc phải mua"
+                        + " điện lưới (tuần mưa, pin rỗng đầu ngày) để xem đổi trọng số có đổi lịch không.",
+                "config", "days", "money_plan_vnd", "money_plan_kwh", "kwh_plan_vnd", "kwh_plan_kwh",
+                "changed_tank_days");
+        List<LocalDate> rainyWeek = new ArrayList<>();
+        for (int d = 9; d <= 15; d++) {
+            rainyWeek.add(LocalDate.of(2024, 12, d));
+        }
+        weightRow(t, "15th of each month, battery 2 kWh", dates, TANK_START_BATTERY);
+        weightRow(t, "rainy week 9-15/12, battery empty", rainyWeek, 0.0);
+        return t;
+    }
+
+    private void weightRow(Table t, String config, List<LocalDate> days, double startBattery) {
         SingleTankDp dp = new SingleTankDp();
         double[] total = new double[5];
-        for (LocalDate date : dates) {
-            double[] day = new double[5];
+        for (LocalDate date : days) {
             for (int i = 0; i < farm.params().tankCount(); i++) {
                 DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, farm.tankDay(date, i),
-                        START_OXYGEN, TANK_START_BATTERY);
+                        START_OXYGEN, startBattery);
                 TankSchedule byMoney = dp.plan(m);
                 TankSchedule byKwh = dp.plan(new KwhWeights(m, KWH_WEIGHT));
                 DiscreteScore money = DiscreteScorer.score(m, byMoney);
                 DiscreteScore kwh = DiscreteScorer.score(m, byKwh);
-                day[0] += money.costVnd();
-                day[1] += money.gridKwh();
-                day[2] += kwh.costVnd();
-                day[3] += kwh.gridKwh();
-                day[4] += Arrays.equals(byMoney.aeratorOn(), byKwh.aeratorOn()) ? 0 : 1;
-            }
-            t.row(date, day[0], day[1], day[2], day[3], (int) day[4]);
-            for (int k = 0; k < total.length; k++) {
-                total[k] += day[k];
+                total[0] += money.costVnd();
+                total[1] += money.gridKwh();
+                total[2] += kwh.costVnd();
+                total[3] += kwh.gridKwh();
+                total[4] += Arrays.equals(byMoney.aeratorOn(), byKwh.aeratorOn()) ? 0 : 1;
             }
         }
-        int n = dates.size();
-        t.row("mean/day", total[0] / n, total[1] / n, total[2] / n, total[3] / n,
+        int n = days.size();
+        t.row(config, n, total[0] / n, total[1] / n, total[2] / n, total[3] / n,
                 String.format(Locale.ROOT, "%.0f of %d", total[4], n * farm.params().tankCount()));
-        return t;
     }
 }

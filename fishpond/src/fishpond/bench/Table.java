@@ -35,7 +35,7 @@ final class Table {
     void writeCsv(Path file) throws IOException {
         StringBuilder sb = new StringBuilder(String.join(",", header)).append('\n');
         for (List<String> r : rows) {
-            sb.append(String.join(",", r)).append('\n');
+            sb.append(String.join(",", r.stream().map(Table::csvCell).toList())).append('\n');
         }
         Files.writeString(file, sb);
     }
@@ -51,6 +51,14 @@ final class Table {
             sb.append("| ").append(String.join(" | ", r)).append(" |\n");
         }
         return sb.append('\n').toString();
+    }
+
+    /** RFC 4180: a cell holding a comma, quote or newline is quoted, so it cannot shift the columns. */
+    private static String csvCell(String cell) {
+        if (cell.contains(",") || cell.contains("\"") || cell.contains("\n")) {
+            return "\"" + cell.replace("\"", "\"\"") + "\"";
+        }
+        return cell;
     }
 
     private static String format(Object c) {
