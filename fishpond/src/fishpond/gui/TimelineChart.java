@@ -16,6 +16,7 @@ import javax.swing.JPanel;
  * A day on one time axis (0–24 h), drawn as stacked lanes: line lanes
  * (oxygen, battery, price) and on/off lanes (one row per tank or pump).
  */
+@SuppressWarnings("serial") // Swing panels are never serialised here.
 final class TimelineChart extends JPanel {
 
     record Series(String name, double[] values, Color color) {
@@ -73,7 +74,7 @@ final class TimelineChart extends JPanel {
         for (Lane l : lanes) {
             h += l.height() + GAP;
         }
-        setPreferredSize(new Dimension(900, h));
+        setPreferredSize(new Dimension(600, h));
         revalidate();
         repaint();
     }
@@ -114,7 +115,7 @@ final class TimelineChart extends JPanel {
             g.drawString(fmt(l.guide()), LEFT - 44, gy + 4);
         }
         g.setStroke(new BasicStroke(1.6f));
-        int legendX = LEFT + 8;
+        int legendX = Math.max(LEFT + 8, 6 + g.getFontMetrics().stringWidth(l.title()) + 16);
         for (Series s : l.series()) {
             // NaN = no reading: the line breaks there instead of dropping to the axis.
             Path2D path = new Path2D.Double();

@@ -3,18 +3,40 @@ package fishpond.gui;
 import fishpond.sim.Farm;
 import fishpond.sim.WeatherYear;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
+import javax.swing.UIManager;
+import javax.swing.plaf.FontUIResource;
 
 /** The three tabs: F1 scheduling, F2 pumps, F3 alarms. */
 public final class MainWindow {
 
+    static final String FONT = "DejaVu Sans";
+
     private MainWindow() {
+    }
+
+    /** DejaVu Sans has every Vietnamese letter; the JDK default font misses some (e.g. "ụ"). */
+    static void useVietnameseFont() {
+        boolean present = Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment()
+                .getAvailableFontFamilyNames()).contains(FONT);
+        if (!present) {
+            return;
+        }
+        for (Object key : Collections.list(UIManager.getDefaults().keys())) {
+            if (UIManager.get(key) instanceof FontUIResource f) {
+                UIManager.put(key, new FontUIResource(FONT, f.getStyle(), 12));
+            }
+        }
     }
 
     public static JTabbedPane tabs(Farm farm, WeatherYear weather) {
@@ -26,12 +48,27 @@ public final class MainWindow {
     }
 
     public static void open(Farm farm, WeatherYear weather) {
+        useVietnameseFont();
         JFrame frame = new JFrame("Ao cá rô phi điện mặt trời");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setContentPane(tabs(farm, weather));
+        frame.setContentPane(new FarmViewPanel(farm, () -> openDetails(farm, weather)));
         frame.setSize(new Dimension(1360, 860));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    private static JFrame details;
+
+    /** The three technical tabs, in their own window so the farm screen stays visible. */
+    private static void openDetails(Farm farm, WeatherYear weather) {
+        if (details == null) {
+            details = new JFrame("Chi tiết kỹ thuật");
+            details.setContentPane(tabs(farm, weather));
+            details.setSize(new Dimension(1360, 860));
+            details.setLocationByPlatform(true);
+        }
+        details.setVisible(true);
+        details.toFront();
     }
 
     /**
@@ -42,8 +79,19 @@ public final class MainWindow {
     public static void main(String[] args) throws IOException {
         File dir = new File(args.length > 0 ? args[0] : "results/screens");
         dir.mkdirs();
+        useVietnameseFont();
         Farm farm = Farm.loadDefault();
         WeatherYear weather = WeatherYear.load(WeatherYear.DEFAULT_FILE);
+        FarmViewPanel view = new FarmViewPanel(farm, () -> { });
+        save(view, new File(dir, "farm_view_0000.png"));
+        view.showUntil(6 * 60);
+        save(view, new File(dir, "farm_view_0600.png"));
+        int aerating = view.firstMinuteAeratorRuns();
+        if (aerating >= 0) {
+            view.showUntil(aerating + 1);
+            save(view, new File(dir, "farm_view_aerating.png"));
+            System.out.printf("aerator first runs at %02d:%02d%n", aerating / 60, aerating % 60);
+        }
         SchedulePanel schedule = new SchedulePanel(farm);
         schedule.compare();
         save(schedule, new File(dir, "f1_schedule.png"));
@@ -66,7 +114,7 @@ public final class MainWindow {
 
     private static void layout(Component c) {
         c.doLayout();
-        if (c instanceof java.awt.Container container) {
+        if (c instanceof Container container) {
             for (Component child : container.getComponents()) {
                 layout(child);
             }

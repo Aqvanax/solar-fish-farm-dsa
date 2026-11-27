@@ -1,5 +1,6 @@
 package fishpond.f2;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -27,7 +28,7 @@ public final class MaxFlowPumpScheduler implements PumpScheduler {
         for (int j = 0; j < jobCount; j++) {
             PumpJob job = jobs.get(j);
             network.addEdge(source, firstJob + j, job.slotsNeeded());
-            java.util.Arrays.fill(runEdge[j], -1);
+            Arrays.fill(runEdge[j], -1);
             for (int t = job.earliest(); t <= Math.min(job.deadline(), slots - 1); t++) {
                 runEdge[j][t] = network.addEdge(firstJob + j, firstSlot + t, 1);
             }

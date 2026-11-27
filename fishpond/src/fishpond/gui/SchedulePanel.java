@@ -15,6 +15,7 @@ import fishpond.sim.ModelParams;
 import fishpond.sim.WeatherYear;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -40,6 +41,7 @@ import javax.swing.table.DefaultTableModel;
  * on/off, oxygen (continuous simulation), shared battery and grid price, and a
  * table comparing every scheduler on the same day.
  */
+@SuppressWarnings("serial") // Swing panels are never serialised here.
 final class SchedulePanel extends JPanel {
 
     private static final double START_OXYGEN = 6.5;
@@ -77,7 +79,8 @@ final class SchedulePanel extends JPanel {
 
         JTable results = new JTable(table);
         JScrollPane tableScroll = new JScrollPane(results);
-        tableScroll.setPreferredSize(new java.awt.Dimension(900, 130));
+        tableScroll.setColumnHeaderView(results.getTableHeader());
+        tableScroll.setPreferredSize(new Dimension(900, 130));
         JPanel south = new JPanel(new BorderLayout());
         south.add(tableScroll, BorderLayout.CENTER);
         south.add(status, BorderLayout.SOUTH);

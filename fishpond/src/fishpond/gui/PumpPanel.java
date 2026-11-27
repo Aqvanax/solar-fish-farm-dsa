@@ -12,10 +12,12 @@ import fishpond.sim.PumpWorkload;
 import fishpond.sim.WeatherYear;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,7 @@ import javax.swing.table.DefaultTableModel;
  * flush, panel cleaning) placed into slots where wasted solar runs them free.
  * Compares fixed hours, EDF and max flow, and draws day 1 of the chosen one.
  */
+@SuppressWarnings("serial") // Swing panels are never serialised here.
 final class PumpPanel extends JPanel {
 
     private final WeatherYear weather;
@@ -59,8 +62,10 @@ final class PumpPanel extends JPanel {
         run.addActionListener(e -> run());
         controls.add(run);
 
-        JScrollPane tableScroll = new JScrollPane(new JTable(table));
-        tableScroll.setPreferredSize(new java.awt.Dimension(900, 100));
+        JTable results = new JTable(table);
+        JScrollPane tableScroll = new JScrollPane(results);
+        tableScroll.setColumnHeaderView(results.getTableHeader());
+        tableScroll.setPreferredSize(new Dimension(900, 100));
         add(controls, BorderLayout.NORTH);
         add(new JScrollPane(chart), BorderLayout.CENTER);
         add(tableScroll, BorderLayout.SOUTH);
@@ -122,7 +127,7 @@ final class PumpPanel extends JPanel {
             names.add(job.name().replace("-d0", ""));
             rows.add(row);
         }
-        double top = Math.max(1, java.util.Arrays.stream(cap).max().orElse(1));
+        double top = Math.max(1, Arrays.stream(cap).max().orElse(1));
         chart.clear();
         chart.addLine("Bơm chạy được miễn phí / khung (ngày 1)", 0, top, Double.NaN, List.of(
                 new TimelineChart.Series("sức chứa (điện thừa)", cap, new Color(0xff7f0e)),

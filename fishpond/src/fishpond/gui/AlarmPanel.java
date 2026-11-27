@@ -35,11 +35,14 @@ import javax.swing.Timer;
  * injected into one of them. Shows reading / model expectation / truth for the
  * chosen tank and the alert board sorted by rescue time (priority queue).
  */
+@SuppressWarnings("serial") // Swing panels are never serialised here.
 final class AlarmPanel extends JPanel {
 
     private static final String[] SCENARIOS = {"Không sự cố", "Máy sục hỏng lúc 00:00 (demo chính)",
             "Máy sục hỏng lúc 10:00", "Cảm biến trôi 0.5 mg/L/h từ 05:00", "Nhiễu gai + mất 2% số đo"};
     private static final int MINUTES_PER_TICK = 10;
+    /** Recommended margin from experiment F1.2; the monitor itself watches the real 5 mg/L line. */
+    private static final double PLANNING_MARGIN = 0.5;
 
     private final Farm farm;
     private final JTextField date = new JTextField("2024-12-10", 9);
@@ -55,6 +58,7 @@ final class AlarmPanel extends JPanel {
         super(new BorderLayout(6, 6));
         this.farm = farm;
         scenario.setSelectedIndex(1);
+        faultyTank.setSelectedIndex(1);
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
         controls.add(new JLabel("Ngày (2024):"));
         controls.add(date);
@@ -76,7 +80,7 @@ final class AlarmPanel extends JPanel {
                 new JScrollPane(new JList<>(log)));
         lists.setResizeWeight(0.5);
         right.add(lists, BorderLayout.CENTER);
-        right.setPreferredSize(new Dimension(380, 400));
+        right.setPreferredSize(new Dimension(470, 400));
 
         add(controls, BorderLayout.NORTH);
         add(new JScrollPane(chart), BorderLayout.CENTER);
@@ -113,7 +117,8 @@ final class AlarmPanel extends JPanel {
         for (int i = 0; i < farm.params().tankCount(); i++) {
             TankDay td = farm.tankDay(day, i);
             DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, td, 6.5, 2.0);
-            TankSchedule plan = new SingleTankDp().plan(m);
+            TankSchedule plan = new SingleTankDp().plan(DiscretizedTankDayModel.standard(
+                    farm.withPlanningMargin(PLANNING_MARGIN), td, 6.5, 2.0));
             SensorStream.Faults f = i == bad ? faults() : SensorStream.Faults.none();
             runs.add(new TankRun(m, plan, SensorStream.generate(farm, td, plan, 6.5, f, 0.03, 1 + i),
                     new TankMonitor(i, m, TankMonitor.Settings.defaults())));
@@ -162,12 +167,12 @@ final class AlarmPanel extends JPanel {
         SensorStream.Trace t = r.trace();
         chart.clear();
         chart.addLine("Oxy bể " + (tank + 1) + " (mg/L)", 0, 9, r.model().oxygenThresholdMgL(), List.of(
-                new TimelineChart.Series("số đo", cut(t.reading(), upTo), new Color(0x1f77b4)),
+                new TimelineChart.Series("thật (hệ thống không thấy)", cut(t.truth(), upTo), new Color(0xbbbbbb)),
                 new TimelineChart.Series("mô hình dự kiến", cut(t.expected(), upTo), new Color(0x2ca02c)),
-                new TimelineChart.Series("thật (ẩn với hệ thống)", cut(t.truth(), upTo), new Color(0xbbbbbb))));
+                new TimelineChart.Series("số đo", cut(t.reading(), upTo), new Color(0x1f77b4))));
         chart.addLine("Công suất máy sục (kW)", 0, Math.max(0.1, farm.params().aeratorKw() * 1.2), Double.NaN,
                 List.of(new TimelineChart.Series("đo được", cut(t.aeratorPowerKw(), upTo), new Color(0x9467bd))));
-        chart.addOnOff("Lịch DP", new String[] {"máy sục " + (tank + 1)},
+        chart.addOnOff("Lịch DP (biên 0.5)", new String[] {"máy sục " + (tank + 1)},
                 new boolean[][] {r.plan().aeratorOn()}, new Color(0x1f77b4));
     }
 

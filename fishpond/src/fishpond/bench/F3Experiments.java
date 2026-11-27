@@ -71,29 +71,37 @@ final class F3Experiments {
 
     Table alarmTiers() {
         Table t = new Table("F3.2 Ba tầng cảnh báo trên sự cố cài sẵn",
-                "Bể 1, lịch DP, sai số cảm biến ±3 %, 3 seed mỗi dòng (lấy seed 1 cho phút)."
+                "Bể 1, lịch DP lập với biên an toàn plan_margin, sai số cảm biến ±3 %, 3 seed mỗi dòng (lấy seed 1 cho phút)."
                         + " Tầng 2 báo khi đường xu hướng 30 phút chạm ngưỡng trong " + TREND_HORIZON_MIN
-                        + " phút. 'false' = số lần báo khi không có sự cố. Phút = phút trong ngày, -1 = không báo.",
-                "date", "scenario", "truth_below_at", "tier1_at", "tier2_at", "tier3_at", "tier3_kind",
+                        + " phút. Các cột *_at = phút trong ngày đầu tiên từ lúc sự cố bắt đầu (-1 = không có)."
+                        + " lead = truth_below_at - tier3_at (cảm biến trôi: cá không nguy, n/a)."
+                        + " *_false = số lần bật báo động trong cả ngày không có sự cố.",
+                "plan_margin", "date", "scenario", "fault_at", "truth_below_at", "tier1_at", "tier2_at", "tier3_at", "tier3_kind",
                 "tier3_lead_min", "tier2_false", "tier3_false");
-        for (LocalDate date : new LocalDate[] {F1Experiments.SUNNY, F1Experiments.RAINY}) {
-            scenario(t, date, "no fault", SensorStream.Faults.none());
-            scenario(t, date, "aerator fails 00:00", new SensorStream.Faults(0, -1, 0, 0, 0));
-            scenario(t, date, "aerator fails 10:00", new SensorStream.Faults(600, -1, 0, 0, 0));
-            scenario(t, date, "sensor drift 0.5/h from 05:00", new SensorStream.Faults(-1, 300, 0.5, 0, 0));
-            scenario(t, date, "spikes + 2% dropouts", new SensorStream.Faults(-1, -1, 0, 45, 0.02));
+        for (double margin : new double[] {0.0, 0.5}) {
+            for (LocalDate date : new LocalDate[] {F1Experiments.SUNNY, F1Experiments.RAINY}) {
+                scenario(t, margin, date, "no fault", SensorStream.Faults.none());
+                scenario(t, margin, date, "aerator fails 00:00", new SensorStream.Faults(0, -1, 0, 0, 0));
+                scenario(t, margin, date, "aerator fails 10:00", new SensorStream.Faults(600, -1, 0, 0, 0));
+                scenario(t, margin, date, "sensor drift 0.5/h from 05:00",
+                        new SensorStream.Faults(-1, 300, 0.5, 0, 0));
+                scenario(t, margin, date, "spikes + 2% dropouts", new SensorStream.Faults(-1, -1, 0, 45, 0.02));
+            }
         }
         return t;
     }
 
-    private void scenario(Table t, LocalDate date, String name, SensorStream.Faults faults) {
+    private void scenario(Table t, double margin, LocalDate date, String name, SensorStream.Faults faults) {
         TankDay day = farm.tankDay(date, 1);
         DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, day, 6.5, 2.0);
-        TankSchedule plan = new SingleTankDp().plan(m);
+        TankSchedule plan = new SingleTankDp().plan(DiscretizedTankDayModel.standard(
+                farm.withPlanningMargin(margin), day, 6.5, 2.0));
         SensorStream.Trace tr = SensorStream.generate(farm, day, plan, 6.5, faults, 0.03, 1);
         TankMonitor monitor = new TankMonitor(1, m, TankMonitor.Settings.defaults());
         SlidingTrend trend = new SlidingTrend(30);
         double threshold = m.oxygenThresholdMgL();
+        int faultStart = Math.max(0, Math.max(faults.aeratorFailsAtMinute(), faults.driftStartsAtMinute()));
+        boolean sensorFault = faults.driftStartsAtMinute() >= 0;
         int below = -1;
         int tier1 = -1;
         int tier2 = -1;
@@ -104,7 +112,7 @@ final class F3Experiments {
         boolean tier2On = false;
         for (int min = 0; min < SensorStream.MINUTES_PER_DAY; min++) {
             double x = tr.reading()[min];
-            if (below < 0 && tr.truth()[min] < threshold) {
+            if (below < 0 && min >= faultStart && tr.truth()[min] < threshold) {
                 below = min;
             }
             var alert = monitor.update(min, x, tr.expected()[min], tr.aeratorPowerKw()[min], plan.on(min / 15));
@@ -115,7 +123,7 @@ final class F3Experiments {
                     kind = alert.get().kind().name();
                 }
             }
-            if (tier1 < 0 && monitor.tier1Alarm()) {
+            if (tier1 < 0 && min >= faultStart && monitor.tier1Alarm()) {
                 tier1 = min;
             }
             if (!Double.isNaN(x)) {
@@ -124,14 +132,14 @@ final class F3Experiments {
             boolean warn = trend.size() >= 30 && trend.readingsUntil(threshold) <= TREND_HORIZON_MIN;
             if (warn && !tier2On) {
                 tier2Raises++;
-                tier2 = tier2 < 0 ? min : tier2;
+                tier2 = tier2 < 0 && min >= faultStart ? min : tier2;
             }
             tier2On = warn;
         }
         boolean clean = faults.equals(SensorStream.Faults.none())
                 || (faults.aeratorFailsAtMinute() < 0 && faults.driftStartsAtMinute() < 0);
-        int lead = tier3 >= 0 && below >= 0 ? below - tier3 : -1;
-        t.row(date, name, below, tier1, tier2, tier3, kind, lead,
+        Object lead = sensorFault ? "n/a" : tier3 >= 0 && below >= 0 ? below - tier3 : "-";
+        t.row(margin, date, name, faultStart, below, tier1, tier2, tier3, kind, lead,
                 clean ? tier2Raises : "-", clean ? tier3Raises : "-");
     }
 }

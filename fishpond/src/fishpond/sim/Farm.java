@@ -38,6 +38,19 @@ public final class Farm {
         return new Farm(params, WeatherYear.load(weatherFile));
     }
 
+    /**
+     * The same farm planned against a stricter oxygen line (threshold + margin).
+     * Plans use 0.25 mg/L oxygen levels, so a plan that just meets the line on
+     * the grid can still dip below it in the continuous simulation.
+     */
+    public Farm withPlanningMargin(double marginMgL) {
+        if (marginMgL < 0) {
+            throw new IllegalArgumentException("margin must be >= 0");
+        }
+        return marginMgL == 0 ? this
+                : new Farm(params.withOxygenThreshold(params.oxygenThresholdMgL() + marginMgL), weather);
+    }
+
     public ModelParams params() {
         return params;
     }
