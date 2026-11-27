@@ -1,0 +1,62 @@
+package fishpond.f1;
+
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.stream.IntStream;
+
+/**
+ * Sequential (a): tanks in order of urgency at slot 0 (most urgent first,
+ * ties by index); each tank runs {@link SingleTankDp} on the farm with the
+ * tanks before it already fixed and the tanks after it off. The earlier
+ * tanks take the cheap energy first, so the order matters (brief: try all
+ * 4! orders at small size). O(N·T·S·2 + N log N).
+ */
+public final class SequentialScheduler implements MultiTankScheduler {
+
+    private final SingleTankScheduler single;
+    private final int[] fixedOrder;
+
+    public SequentialScheduler() {
+        this(new SingleTankDp(), null);
+    }
+
+    /** {@code order} = tank indices to plan in this order, or null for urgency order. */
+    public SequentialScheduler(SingleTankScheduler single, int[] order) {
+        this.single = single;
+        this.fixedOrder = order == null ? null : order.clone();
+    }
+
+    @Override
+    public FarmSchedule plan(FarmDayModel model) {
+        int tanks = model.tanks();
+        int[] order = fixedOrder != null ? fixedOrder.clone() : urgencyOrder(model);
+        if (order.length != tanks) {
+            throw new IllegalArgumentException("order lists " + order.length + " tanks, farm has " + tanks);
+        }
+        boolean[][] on = new boolean[tanks][];
+        int[] runningSoFar = new int[model.slots()];
+        for (int tank : order) {
+            on[tank] = single.plan(new FarmTankView(model, tank, runningSoFar)).aeratorOn();
+            for (int t = 0; t < model.slots(); t++) {
+                runningSoFar[t] += on[tank][t] ? 1 : 0;
+            }
+        }
+        return new FarmSchedule(on);
+    }
+
+    static int[] urgencyOrder(FarmDayModel model) {
+        int[] urgency = new int[model.tanks()];
+        for (int i = 0; i < model.tanks(); i++) {
+            urgency[i] = Urgency.slotsLeft(model, i, 0, model.initialOxygenLevel(i));
+        }
+        return IntStream.range(0, model.tanks()).boxed()
+                .sorted(Comparator.<Integer>comparingInt(i -> urgency[i]).thenComparingInt(i -> i))
+                .mapToInt(Integer::intValue)
+                .toArray();
+    }
+
+    @Override
+    public String toString() {
+        return fixedOrder == null ? "sequential(urgency)" : "sequential" + Arrays.toString(fixedOrder);
+    }
+}
