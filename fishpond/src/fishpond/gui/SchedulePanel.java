@@ -12,14 +12,11 @@ import fishpond.sim.Farm;
 import fishpond.sim.FarmDayResult;
 import fishpond.sim.FarmEvaluator;
 import fishpond.sim.ModelParams;
-import fishpond.sim.WeatherYear;
+import fishpond.sim.RollingHorizon;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -28,7 +25,6 @@ import java.util.Map;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -36,19 +32,23 @@ import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * F1 tab: pick a day, a scheduler and a safety margin; see each tank's aerator
- * on/off, oxygen (continuous simulation), shared battery and grid price, and a
- * table comparing every scheduler on the same day.
+ * F1 tab: pick a day, a scheduler, the weather it plans on and a safety
+ * margin; see each tank's aerator on/off, oxygen (continuous simulation),
+ * shared battery and grid price, and a table comparing every scheduler on the
+ * same day. The day is always scored on its real weather.
  */
 @SuppressWarnings("serial") // Swing panels are never serialised here.
 final class SchedulePanel extends JPanel {
 
     private static final double START_OXYGEN = 6.5;
     private static final double START_BATTERY = 6.0;
+    private static final String[] WEATHER = {"Real day (known)", "Yesterday's, planned once at 00:00",
+            "Yesterday's, re-planned every 15 min"};
 
     private final Farm farm;
     private final JTextField date = new JTextField("2024-04-08", 9);
     private final JComboBox<String> scheduler;
+    private final JComboBox<String> weather = new JComboBox<>(WEATHER);
     private final JComboBox<Double> margin = new JComboBox<>(new Double[] {0.0, 0.25, 0.5, 0.75});
     private final TimelineChart chart = new TimelineChart();
     private final DefaultTableModel table = new DefaultTableModel(new String[] {
@@ -67,7 +67,7 @@ final class SchedulePanel extends JPanel {
         JButton compare = new JButton("Compare all");
         compare.addActionListener(e -> compare());
         JPanel controls = Forms.controls(Forms.form("Day (2024):", date, "Scheduler:", scheduler,
-                "Safety margin (mg/L):", margin), Forms.row(run, compare));
+                "Plans on weather:", weather, "Safety margin (mg/L):", margin), Forms.row(run, compare));
 
         JTable results = new JTable(table);
         Forms.widenFirstColumn(results, 190);
@@ -98,7 +98,8 @@ final class SchedulePanel extends JPanel {
             return;
         }
         String name = (String) scheduler.getSelectedItem();
-        Outcome o = evaluate(day, schedulers().get(name), (Double) margin.getSelectedItem());
+        Outcome o = evaluate(day, schedulers().get(name), weather.getSelectedIndex(),
+                (Double) margin.getSelectedItem());
         show(o);
         table.setRowCount(0);
         addRow(name, o);
@@ -112,7 +113,7 @@ final class SchedulePanel extends JPanel {
         table.setRowCount(0);
         double m = (Double) margin.getSelectedItem();
         for (Map.Entry<String, MultiTankScheduler> e : schedulers().entrySet()) {
-            Outcome o = evaluate(day, e.getValue(), m);
+            Outcome o = evaluate(day, e.getValue(), weather.getSelectedIndex(), m);
             addRow(e.getKey(), o);
             if (e.getKey().equals(scheduler.getSelectedItem())) {
                 show(o);
@@ -123,29 +124,36 @@ final class SchedulePanel extends JPanel {
     private record Outcome(DiscretizedFarmDayModel model, FarmSchedule plan, FarmDayResult result, double ms) {
     }
 
-    private Outcome evaluate(LocalDate day, MultiTankScheduler s, double safetyMargin) {
-        Farm planning = planningFarm(safetyMargin);
-        DiscretizedFarmDayModel plan = DiscretizedFarmDayModel.standard(planning, day, START_OXYGEN, START_BATTERY);
+    /**
+     * {@code weatherMode} indexes WEATHER. Re-planning runs the scheduler before
+     * every slot from the simulated oxygen and battery, so its time (ms) covers
+     * all those calls plus the simulation.
+     */
+    private Outcome evaluate(LocalDate day, MultiTankScheduler s, int weatherMode, double safetyMargin) {
+        Farm seen = weatherMode == 0 ? farm : farm.persistenceForecast();
+        DiscretizedFarmDayModel plan = DiscretizedFarmDayModel.standard(seen.withPlanningMargin(safetyMargin), day,
+                START_OXYGEN, START_BATTERY);
         DiscretizedFarmDayModel real = DiscretizedFarmDayModel.standard(farm, day, START_OXYGEN, START_BATTERY);
-        long start = System.nanoTime();
-        FarmSchedule schedule = s.plan(plan);
-        double ms = (System.nanoTime() - start) / 1e6;
         double[] oxygen = new double[farm.params().tankCount()];
         Arrays.fill(oxygen, START_OXYGEN);
-        FarmDayResult r = new FarmEvaluator(farm).evaluate(real, schedule, oxygen, START_BATTERY);
-        return new Outcome(real, schedule, r, ms);
-    }
-
-    private Farm planningFarm(double safetyMargin) {
-        if (safetyMargin == 0) {
-            return farm;
+        FarmEvaluator evaluator = new FarmEvaluator(farm);
+        long start = System.nanoTime();
+        if (weatherMode < 2) {
+            FarmSchedule schedule = s.plan(plan);
+            double ms = (System.nanoTime() - start) / 1e6;
+            return new Outcome(real, schedule, evaluator.evaluate(real, schedule, oxygen, START_BATTERY), ms);
         }
-        try {
-            return new Farm(farm.params().withOxygenThreshold(farm.params().oxygenThresholdMgL() + safetyMargin),
-                    WeatherYear.load(WeatherYear.DEFAULT_FILE));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        boolean[][] ran = new boolean[real.tanks()][real.slots()];
+        RollingHorizon rolling = new RollingHorizon(plan, s);
+        FarmDayResult r = evaluator.evaluate(real, (slot, o, b) -> {
+            boolean[] on = rolling.decide(slot, o, b);
+            for (int i = 0; i < on.length; i++) {
+                ran[i][slot] = on[i];
+            }
+            return on;
+        }, oxygen, START_BATTERY);
+        double ms = (System.nanoTime() - start) / 1e6;
+        return new Outcome(real, new FarmSchedule(ran), r, ms);
     }
 
     private void addRow(String name, Outcome o) {
@@ -188,16 +196,9 @@ final class SchedulePanel extends JPanel {
                 440));
     }
 
+    /** Yesterday's weather does not exist for the first day of the file. */
     private LocalDate parseDate() {
-        try {
-            LocalDate d = LocalDate.parse(date.getText().trim());
-            if (d.getYear() != 2024) {
-                throw new DateTimeParseException("year", d.toString(), 0);
-            }
-            return d;
-        } catch (DateTimeParseException e) {
-            JOptionPane.showMessageDialog(this, "Enter a 2024 date as yyyy-mm-dd (weather data covers 2024 only).");
-            return null;
-        }
+        LocalDate first = weather.getSelectedIndex() == 0 ? Forms.FIRST_DAY : Forms.FIRST_DAY.plusDays(1);
+        return Forms.day(this, date, first, Forms.LAST_DAY);
     }
 }
