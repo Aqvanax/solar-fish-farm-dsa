@@ -39,9 +39,18 @@ public final class Farm {
     }
 
     /**
+     * The same farm with the persistence forecast: each day gets the previous
+     * day's weather (and the water temperature that follows from it). The
+     * first day of the file has no forecast.
+     */
+    public Farm persistenceForecast() {
+        return new Farm(params, weather.shiftedByDays(1));
+    }
+
+    /**
      * The same farm planned against a stricter oxygen line (threshold + margin).
-     * Plans use 0.25 mg/L oxygen levels, so a plan that just meets the line on
-     * the grid can still dip below it in the continuous simulation.
+     * Oxygen is rounded down, so plans are safe without one when the weather
+     * is known; a margin buys slack against forecast error.
      */
     public Farm withPlanningMargin(double marginMgL) {
         if (marginMgL < 0) {

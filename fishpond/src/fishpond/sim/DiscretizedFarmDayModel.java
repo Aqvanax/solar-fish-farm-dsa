@@ -42,6 +42,11 @@ public final class DiscretizedFarmDayModel implements FarmDayModel {
         return new DiscretizedFarmDayModel(farm, date, 37, 0.0, 9.0, o, initialBatteryKwh);
     }
 
+    /** Highest oxygen level not above {@code mgL} (all tanks share one grid). */
+    public int levelAtOrBelow(double mgL) {
+        return tanks[0].levelAtOrBelow(mgL);
+    }
+
     public TankDay tankDay(int tank) {
         return days[tank];
     }

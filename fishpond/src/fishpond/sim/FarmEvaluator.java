@@ -3,8 +3,14 @@ package fishpond.sim;
 import fishpond.f1.EnergyStep;
 import fishpond.f1.FarmSchedule;
 
-/** Replays a farm schedule on the continuous model with the shared battery. */
+/** Replays a farm schedule, or a controller, on the continuous model with the shared battery. */
 public final class FarmEvaluator {
+
+    /** Chooses the aerators for one slot from the state measured at its start. */
+    @FunctionalInterface
+    public interface SlotDecider {
+        boolean[] decide(int slot, double[] oxygenMgL, double batteryKwh);
+    }
 
     private final Farm farm;
 
@@ -12,7 +18,21 @@ public final class FarmEvaluator {
         this.farm = farm;
     }
 
+    /** Open loop: the whole day's schedule is fixed in advance. */
     public FarmDayResult evaluate(DiscretizedFarmDayModel model, FarmSchedule s,
+            double[] initialOxygenMgL, double initialBatteryKwh) {
+        int n = model.tanks();
+        return evaluate(model, (slot, oxygen, battery) -> {
+            boolean[] on = new boolean[n];
+            for (int i = 0; i < n; i++) {
+                on[i] = s.on(i, slot);
+            }
+            return on;
+        }, initialOxygenMgL, initialBatteryKwh);
+    }
+
+    /** Closed loop: {@code decider} sees the real oxygen and battery before every slot. */
+    public FarmDayResult evaluate(DiscretizedFarmDayModel model, SlotDecider decider,
             double[] initialOxygenMgL, double initialBatteryKwh) {
         int n = model.tanks();
         int slots = model.slots();
@@ -29,9 +49,10 @@ public final class FarmEvaluator {
         double grid = 0;
         double cost = 0;
         for (int t = 0; t < slots; t++) {
+            boolean[] decision = decider.decide(t, o.clone(), b);
             int running = 0;
             for (int i = 0; i < n; i++) {
-                boolean on = s.on(i, t);
+                boolean on = decision[i];
                 running += on ? 1 : 0;
                 o[i] = SlotIntegrator.integrate(farm.physics(), model.tankDay(i), t, o[i], on, minute);
                 for (double m : minute) {

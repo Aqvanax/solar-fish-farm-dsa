@@ -64,7 +64,7 @@ public final class DiscretizedTankDayModel implements TankDayModel {
     }
 
     /** Highest level not above {@code mgL}; the tiny slack keeps an exact level from flooring one step low. */
-    private int levelAtOrBelow(double mgL) {
+    public int levelAtOrBelow(double mgL) {
         int level = (int) Math.floor((mgL - minMgL) / step + LEVEL_SLACK);
         return Math.max(0, Math.min(levels - 1, level));
     }

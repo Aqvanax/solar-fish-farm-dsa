@@ -38,6 +38,7 @@ public final class Experiments {
             F1ScalingExperiments f1b = new F1ScalingExperiments(farm, WeatherYear.load(WeatherYear.DEFAULT_FILE));
             write(md, out, "f1_6_tank_scaling", f1b.tankScaling());
             write(md, out, "f1_7_money_vs_kwh", f1b.moneyVsKwh());
+            write(md, out, "f1_8_rolling_horizon", new F1RollingExperiment(farm).rolling());
         }
         if (only.equals("all") || only.equals("f2")) {
             F2Experiments f2 = new F2Experiments(WeatherYear.load(WeatherYear.DEFAULT_FILE));

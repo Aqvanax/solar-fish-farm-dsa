@@ -42,6 +42,15 @@ public final class WeatherYear {
         return new WeatherYear(LocalDateTime.parse(times.get(0)), temp, rad);
     }
 
+    /**
+     * The same hourly series dated {@code days} later: on day d it returns the
+     * weather of day d - days. Shifting by one day gives the persistence
+     * forecast "tomorrow looks like today".
+     */
+    public WeatherYear shiftedByDays(int days) {
+        return new WeatherYear(start.plusDays(days), airTempC, radiationWm2);
+    }
+
     public int hours() {
         return airTempC.length;
     }
