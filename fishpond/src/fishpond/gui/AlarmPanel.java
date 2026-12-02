@@ -1,10 +1,11 @@
 package fishpond.gui;
 
-import fishpond.f1.SingleTankDp;
+import fishpond.f1.UrgencyGreedy;
 import fishpond.f1.TankSchedule;
 import fishpond.f3.Alert;
 import fishpond.f3.AlertBoard;
 import fishpond.f3.TankMonitor;
+import fishpond.sim.DiscretizedFarmDayModel;
 import fishpond.sim.DiscretizedTankDayModel;
 import fishpond.sim.Farm;
 import fishpond.sim.SensorStream;
@@ -40,8 +41,10 @@ final class AlarmPanel extends JPanel {
     private static final String[] SCENARIOS = {"No fault", "Aerator fails at 00:00 (main demo)",
             "Aerator fails at 10:00", "Sensor drifts 0.5 mg/L/h from 05:00", "Spikes + 2% missing readings"};
     private static final int MINUTES_PER_TICK = 10;
-    /** Recommended margin from experiment F1.2; the monitor itself watches the real 5 mg/L line. */
-    private static final double PLANNING_MARGIN = 0.5;
+    /** Same plan as the farm screen: the farm greedy, no margin (the discrete model rounds oxygen down). */
+    private static final double PLANNING_MARGIN = 0.0;
+    /** Shared farm battery at dawn, as on the farm screen. */
+    private static final double FARM_START_BATTERY = 6.0;
 
     private final Farm farm;
     private final JTextField date = new JTextField("2024-12-10", 9);
@@ -106,11 +109,12 @@ final class AlarmPanel extends JPanel {
         }
         List<TankRun> runs = new ArrayList<>();
         int bad = faultyTank.getSelectedIndex();
+        boolean[][] on = new UrgencyGreedy().plan(DiscretizedFarmDayModel.standard(
+                farm.withPlanningMargin(PLANNING_MARGIN), day, 6.5, FARM_START_BATTERY)).on();
         for (int i = 0; i < farm.params().tankCount(); i++) {
             TankDay td = farm.tankDay(day, i);
             DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, td, 6.5, 2.0);
-            TankSchedule plan = new SingleTankDp().plan(DiscretizedTankDayModel.standard(
-                    farm.withPlanningMargin(PLANNING_MARGIN), td, 6.5, 2.0));
+            TankSchedule plan = new TankSchedule(on[i]);
             SensorStream.Faults f = i == bad ? faults() : SensorStream.Faults.none();
             runs.add(new TankRun(m, plan, SensorStream.generate(farm, td, plan, 6.5, f, 0.03, 1 + i),
                     new TankMonitor(i, m, TankMonitor.Settings.defaults())));
@@ -164,7 +168,7 @@ final class AlarmPanel extends JPanel {
                 new TimelineChart.Series("reading", cut(t.reading(), upTo), new Color(0x1f77b4))));
         chart.addLine("Aerator power (kW)", 0, Math.max(0.1, farm.params().aeratorKw() * 1.2), Double.NaN,
                 List.of(new TimelineChart.Series("measured", cut(t.aeratorPowerKw(), upTo), new Color(0x9467bd))));
-        chart.addOnOff("DP plan (margin 0.5)", new String[] {"aerator " + (tank + 1)},
+        chart.addOnOff("Farm plan (greedy)", new String[] {"aerator " + (tank + 1)},
                 new boolean[][] {r.plan().aeratorOn()}, new Color(0x1f77b4));
     }
 
