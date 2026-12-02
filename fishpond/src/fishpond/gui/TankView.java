@@ -165,7 +165,7 @@ final class TankView extends JComponent {
         }
     }
 
-    /** The sprite faces right; a fish swimming left is mirrored. Low oxygen: fish gulp at the surface, nose up. */
+    /** The sprite faces left; a fish swimming right is mirrored. Low oxygen: fish gulp at the surface, nose up. */
     private void drawFish(Graphics2D g, int x, int y, int w, int h) {
         boolean low = oxygen < threshold;
         for (int i = 0; i < FISH; i++) {
@@ -176,7 +176,7 @@ final class TankView extends JComponent {
             double cy = low ? y + 30 + 4 * Math.sin(phase * 4 + i)
                     : y + h * (0.25 + 0.18 * i) + 6 * Math.sin(phase * 1.5 + i);
             double tilt = low ? (right ? -0.45 : 0.45) : 0;
-            sprite(g, sprites.fish(), cx, cy, FISH_SCALE, !right, tilt);
+            sprite(g, sprites.fish(), cx, cy, FISH_SCALE, right, tilt);
         }
     }
 
