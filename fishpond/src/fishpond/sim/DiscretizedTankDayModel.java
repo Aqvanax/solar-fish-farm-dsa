@@ -7,10 +7,15 @@ import fishpond.f1.TankDayModel;
  * {@link TankDayModel} built from a {@link TankDay}. Oxygen is cut into
  * {@code levels} equal steps over [minMgL, maxMgL]; a transition runs the
  * continuous equations for one slot from the level's value and rounds the
- * result to the nearest level. The rounding is the price of discretising:
- * coarse levels can make a slow change round back to the same level.
+ * result DOWN to a level. A level is therefore never above the true oxygen:
+ * the slot equation is monotone in the starting oxygen, so by induction a plan
+ * that keeps the levels at or above the threshold keeps the tank there too.
+ * (Rounding to the nearest level let errors of up to half a step pile up on
+ * the optimistic side.) The price is a slightly pessimistic, dearer plan.
  */
 public final class DiscretizedTankDayModel implements TankDayModel {
+
+    private static final double LEVEL_SLACK = 1e-9;
 
     private final TankDay day;
     private final ModelParams params;
@@ -33,7 +38,7 @@ public final class DiscretizedTankDayModel implements TankDayModel {
         this.levels = levels;
         this.minMgL = minMgL;
         this.step = (maxMgL - minMgL) / (levels - 1);
-        this.initialLevel = nearestLevel(initialOxygenMgL);
+        this.initialLevel = levelAtOrBelow(initialOxygenMgL);
         this.initialBatteryKwh = initialBatteryKwh;
         this.next = buildTransitions(farm.physics());
     }
@@ -51,15 +56,16 @@ public final class DiscretizedTankDayModel implements TankDayModel {
             for (int d = 0; d < levels; d++) {
                 for (int a = 0; a < 2; a++) {
                     double o = SlotIntegrator.oxygenAfterSlot(physics, day, t, oxygenMgL(d), a == 1);
-                    table[t][d][a] = nearestLevel(o);
+                    table[t][d][a] = levelAtOrBelow(o);
                 }
             }
         }
         return table;
     }
 
-    private int nearestLevel(double mgL) {
-        int level = (int) Math.round((mgL - minMgL) / step);
+    /** Highest level not above {@code mgL}; the tiny slack keeps an exact level from flooring one step low. */
+    private int levelAtOrBelow(double mgL) {
+        int level = (int) Math.floor((mgL - minMgL) / step + LEVEL_SLACK);
         return Math.max(0, Math.min(levels - 1, level));
     }
 

@@ -20,7 +20,7 @@ final class F3ThroughputExperiment {
     private static final int DAYS = 365;
     private static final double START_OXYGEN = 6.5;
     private static final double TANK_START_BATTERY = 2.0;
-    private static final double PLANNING_MARGIN = 0.5;
+    private static final double PLANNING_MARGIN = 0.0;
     private static final double SENSOR_ACCURACY = 0.03;
     private static final int WARMUP_DAYS = 30;
     private static final int OVERHEAD_SAMPLES = 1_000_000;

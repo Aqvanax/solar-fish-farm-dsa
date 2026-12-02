@@ -34,8 +34,8 @@ final class F1ScalingExperiments {
     private static final double START_BATTERY_PER_TANK = 1.5;
     /** One tank's share at dawn, as in F1.1. */
     private static final double TANK_START_BATTERY = 2.0;
-    /** Recommended margin from F1.2. */
-    private static final double PLANNING_MARGIN = 0.5;
+    /** Recommended margin from F1.2: none, the discrete model rounds oxygen down. */
+    private static final double PLANNING_MARGIN = 0.0;
     /** Battery levels (c) would use, as in F1.3. */
     private static final int EXACT_BATTERY_LEVELS = 10;
     /** kWh first: 1e-6 kWh outweighs any money difference the DP can tell apart (COST_EPS = 1e-6). */

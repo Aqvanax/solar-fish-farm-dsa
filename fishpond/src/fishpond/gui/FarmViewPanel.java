@@ -56,8 +56,8 @@ final class FarmViewPanel extends JPanel {
     /** Same starting charge as the F1 tab (farm) and the F3 tab (one tank). */
     private static final double START_BATTERY = 6.0;
     private static final double TANK_START_BATTERY = 2.0;
-    /** Recommended margin from experiment F1.2, as in the F3 tab. */
-    private static final double PLANNING_MARGIN = 0.5;
+    /** No margin needed: the discrete model rounds oxygen down (experiment F1.2). Same as the F3 tab. */
+    private static final double PLANNING_MARGIN = 0.0;
     private static final int MINUTES_PER_SLOT = SensorStream.MINUTES_PER_DAY / Farm.SLOTS_PER_DAY;
     private static final int MINUTES_PER_TICK = 10;
     private static final int FRAME_MS = 40;

@@ -60,7 +60,7 @@ final class SchedulePanel extends JPanel {
         this.farm = farm;
         this.scheduler = new JComboBox<>(schedulers().keySet().toArray(String[]::new));
         scheduler.setSelectedItem("(b) urgency greedy");
-        margin.setSelectedItem(0.5);
+        margin.setSelectedItem(0.0);
 
         JButton run = new JButton("Run");
         run.addActionListener(e -> run());
