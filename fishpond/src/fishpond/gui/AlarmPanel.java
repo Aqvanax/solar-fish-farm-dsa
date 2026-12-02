@@ -14,7 +14,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -23,7 +22,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -97,11 +95,8 @@ final class AlarmPanel extends JPanel {
     }
 
     void play(boolean animate) {
-        LocalDate day;
-        try {
-            day = LocalDate.parse(date.getText().trim());
-        } catch (DateTimeParseException e) {
-            JOptionPane.showMessageDialog(this, "Enter a 2024 date as yyyy-mm-dd.");
+        LocalDate day = Forms.day(this, date, Forms.FIRST_DAY, Forms.LAST_DAY);
+        if (day == null) {
             return;
         }
         if (timer != null) {

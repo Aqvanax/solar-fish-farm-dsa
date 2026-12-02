@@ -14,7 +14,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -22,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -37,6 +35,8 @@ import javax.swing.table.DefaultTableModel;
 @SuppressWarnings("serial") // Swing panels are never serialised here.
 final class PumpPanel extends JPanel {
 
+    private static final int DAYS = 7;
+
     private final WeatherYear weather;
     private final JTextField start = new JTextField("2024-04-08", 9);
     private final JComboBox<Integer> tanks = new JComboBox<>(new Integer[] {4, 8, 12, 16, 20});
@@ -49,7 +49,7 @@ final class PumpPanel extends JPanel {
         super(new BorderLayout(6, 6));
         this.weather = weather;
         shown.setSelectedItem("Max flow (Edmonds-Karp)");
-        JButton run = new JButton("Run 7 days");
+        JButton run = new JButton("Run " + DAYS + " days");
         run.addActionListener(e -> run());
         JPanel controls = Forms.controls(Forms.form("Week starts (2024):", start, "Tanks:", tanks,
                 "Draw day 1 of:", shown), Forms.row(run));
@@ -73,15 +73,12 @@ final class PumpPanel extends JPanel {
     }
 
     void run() {
-        LocalDate day;
-        try {
-            day = LocalDate.parse(start.getText().trim());
-        } catch (DateTimeParseException e) {
-            JOptionPane.showMessageDialog(this, "Enter a 2024 date as yyyy-mm-dd.");
+        LocalDate day = Forms.day(this, start, Forms.FIRST_DAY, Forms.LAST_DAY.minusDays(DAYS - 1));
+        if (day == null) {
             return;
         }
         SyntheticPumpJobs.Instance in = PumpWorkload.scaledFarm(weather, (Integer) tanks.getSelectedItem(),
-                day, 7, true);
+                day, DAYS, true);
         int needed = in.jobs().stream().mapToInt(PumpJob::slotsNeeded).sum();
         table.setRowCount(0);
         PumpAssignment drawn = null;
