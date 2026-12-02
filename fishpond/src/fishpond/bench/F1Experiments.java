@@ -35,6 +35,8 @@ final class F1Experiments {
     static final LocalDate RAINY = LocalDate.of(2024, 12, 10);
     private static final double START_OXYGEN = 6.5;
     private static final double START_BATTERY = 6.0;
+    /** Cost differences below this are floating-point noise, not a worse plan. */
+    private static final double ROUNDING_VND = 1e-6;
 
     private final Farm farm;
     private final List<LocalDate> dates = new ArrayList<>();
@@ -118,8 +120,10 @@ final class F1Experiments {
     Table exactAnswerKey() {
         Table t = new Table("F1.3 Exact DP (c) as the answer key for (a) and (b), small size",
                 "Window of 24 slots (6 hours), 13 oxygen levels, (c) with 10 battery levels, battery 3 kWh at the start."
-                        + " Gap = cost / cost of (c) - 1, on the discrete model.",
-                "date", "window_start_slot", "scheduler", "slots_below", "cost_vnd", "gap_vs_exact_pct", "ms");
+                        + " Extra = cost - cost of (c); gap = extra / cost of (c), left empty when (c) costs 0;"
+                        + " on the discrete model.",
+                "date", "window_start_slot", "scheduler", "slots_below", "cost_vnd", "extra_vnd", "gap_vs_exact_pct",
+                "ms");
         for (LocalDate date : List.of(SUNNY, RAINY)) {
             DiscretizedFarmDayModel day = smallFarm(date);
             for (int start : new int[] {0, 24, 48, 64}) {
@@ -139,8 +143,11 @@ final class F1Experiments {
 
     private static void exactRow(Table t, LocalDate date, int start, String name,
             Timer.Result<DiscreteScore> r, DiscreteScore exact) {
-        double gap = exact.costVnd() > 0 ? (r.value().costVnd() / exact.costVnd() - 1) * 100 : 0;
-        t.row(date, start, name, r.value().slotsBelow(), r.value().costVnd(), gap, r.p50Ms());
+        double diff = r.value().costVnd() - exact.costVnd();
+        double extra = Math.abs(diff) < ROUNDING_VND ? 0 : diff; // no "-0.000" from summing in another order
+        // A percentage of 0 VND is undefined; printing 0 % there hid real extra cost.
+        Object gap = exact.costVnd() > 0 ? (Object) (extra / exact.costVnd() * 100) : extra > 0 ? "" : (Object) 0.0;
+        t.row(date, start, name, r.value().slotsBelow(), r.value().costVnd(), extra, gap, r.p50Ms());
     }
 
     Table exactScaling() {
