@@ -1,4 +1,4 @@
-# Solar Fish Farm: Dynamic Programming, Max Flow and Streaming Alarms
+# Solar Fish Farm: Shortest Paths, Max Flow and Streaming Alarms
 
 Course project for **Algorithms and Data Structures** (International University, VNU-HCM, semester 1 2026-27).
 Author: aqvanax.
@@ -8,8 +8,8 @@ algorithmic problems:
 
 | Block | Problem | Algorithms |
 |---|---|---|
-| F1 | When to run each tank's aerator | DP as shortest path on a state DAG; urgency greedy with a priority queue; sequential DP; exact joint DP as the answer key |
-| F2 | Which slots run the deferrable pump jobs for free | Max flow (Edmonds-Karp) on a job-slot network; EDF with a priority queue |
+| F1 | When to run each tank's aerator | Dijkstra on the state graph (lazy heap + hash map); urgency greedy with a priority queue; sequential Dijkstra; exact joint DP as the answer key |
+| F2 | Which slots run the deferrable pump jobs for free | Max flow (Edmonds-Karp, BFS paths; DFS paths measured) on a job-slot network; EDF with a priority queue |
 | F3 | Early warning on the oxygen sensor stream | Monotonic deque; two heaps with lazy deletion; hysteresis; residual against the F1 model; priority queue of alerts |
 
 Every core algorithm is checked against a brute-force or naive reference, and the experiments compare the

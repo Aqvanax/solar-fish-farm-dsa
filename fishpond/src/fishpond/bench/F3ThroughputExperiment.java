@@ -1,6 +1,6 @@
 package fishpond.bench;
 
-import fishpond.f1.SingleTankDp;
+import fishpond.f1.SingleTankDijkstra;
 import fishpond.f1.TankSchedule;
 import fishpond.f3.TankMonitor;
 import fishpond.sim.DiscretizedTankDayModel;
@@ -59,7 +59,7 @@ final class F3ThroughputExperiment {
     /** Plans and sensor traces are built first, so only the monitor is timed. */
     private List<TankRun> prepare() {
         Farm planning = farm.withPlanningMargin(PLANNING_MARGIN);
-        SingleTankDp dp = new SingleTankDp();
+        SingleTankDijkstra dijkstra = new SingleTankDijkstra();
         List<TankRun> runs = new ArrayList<>();
         for (int d = 0; d < DAYS; d++) {
             LocalDate date = FIRST_DAY.plusDays(d);
@@ -67,7 +67,7 @@ final class F3ThroughputExperiment {
                 TankDay td = farm.tankDay(date, i);
                 DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, td, START_OXYGEN,
                         TANK_START_BATTERY);
-                TankSchedule plan = dp.plan(DiscretizedTankDayModel.standard(planning, td, START_OXYGEN,
+                TankSchedule plan = dijkstra.plan(DiscretizedTankDayModel.standard(planning, td, START_OXYGEN,
                         TANK_START_BATTERY));
                 SensorStream.Trace trace = SensorStream.generate(farm, td, plan, START_OXYGEN,
                         SensorStream.Faults.none(), SENSOR_ACCURACY, (long) d * 31 + i);

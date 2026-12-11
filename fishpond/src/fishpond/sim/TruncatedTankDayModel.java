@@ -6,7 +6,7 @@ import fishpond.f1.TankDayModel;
 /**
  * A window of {@code length} consecutive slots of another model, starting at
  * {@code start}, with its own initial oxygen level and battery. Small windows
- * let brute force (2^T schedules) check the DP.
+ * let brute force (2^T schedules) check Dijkstra.
  */
 public final class TruncatedTankDayModel implements TankDayModel {
 

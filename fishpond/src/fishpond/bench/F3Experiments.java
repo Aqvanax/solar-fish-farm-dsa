@@ -3,7 +3,7 @@ package fishpond.bench;
 import fishpond.baseline.RescanExtremes;
 import fishpond.baseline.SlidingTrend;
 import fishpond.baseline.SortedWindowMedian;
-import fishpond.f1.SingleTankDp;
+import fishpond.f1.SingleTankDijkstra;
 import fishpond.f1.TankSchedule;
 import fishpond.f3.MonotonicDequeExtremes;
 import fishpond.f3.SlidingExtremes;
@@ -71,7 +71,7 @@ final class F3Experiments {
 
     Table alarmTiers() {
         Table t = new Table("F3.2 The three alarm tiers on injected faults",
-                "Tank 1, DP plan with safety margin plan_margin, sensor error ±3 %, 3 seeds per row (minutes from seed 1)."
+                "Tank 1, Dijkstra plan with safety margin plan_margin, sensor error ±3 %, 3 seeds per row (minutes from seed 1)."
                         + " Tier 2 raises when the 30-minute trend line reaches the threshold within " + TREND_HORIZON_MIN
                         + " minutes. Columns *_at = first minute of the day at or after the fault start (-1 = never)."
                         + " lead = truth_below_at - tier3_at (sensor drift: fish not at risk, n/a)."
@@ -94,7 +94,7 @@ final class F3Experiments {
     private void scenario(Table t, double margin, LocalDate date, String name, SensorStream.Faults faults) {
         TankDay day = farm.tankDay(date, 1);
         DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, day, 6.5, 2.0);
-        TankSchedule plan = new SingleTankDp().plan(DiscretizedTankDayModel.standard(
+        TankSchedule plan = new SingleTankDijkstra().plan(DiscretizedTankDayModel.standard(
                 farm.withPlanningMargin(margin), day, 6.5, 2.0));
         SensorStream.Trace tr = SensorStream.generate(farm, day, plan, 6.5, faults, 0.03, 1);
         TankMonitor monitor = new TankMonitor(1, m, TankMonitor.Settings.defaults());

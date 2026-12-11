@@ -52,6 +52,12 @@ public final class Experiments {
             write(md, out, "f3_2_alarm_tiers", f3.alarmTiers());
             write(md, out, "f3_3_year_throughput", new F3ThroughputExperiment(farm).throughput());
         }
+        if (only.equals("all") || only.equals("choice")) {
+            MethodChoiceExperiments c = new MethodChoiceExperiments(farm, WeatherYear.load(WeatherYear.DEFAULT_FILE));
+            write(md, out, "f1_9_dag_vs_dijkstra", c.dagVersusDijkstra());
+            write(md, out, "f2_4_bfs_vs_dfs_paths", c.bfsVersusDfsPaths());
+            write(md, out, "f3_4_heaps_vs_trees", c.heapsVersusTrees());
+        }
         String name = only.equals("all") ? "RESULTS.md" : "RESULTS_" + only + ".md";
         Files.writeString(out.resolve(name), md);
         System.out.println("wrote " + out.resolve(name) + " and " + List.of(out.toFile().list()).size() + " files");

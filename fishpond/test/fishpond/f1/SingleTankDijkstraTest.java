@@ -2,6 +2,7 @@ package fishpond.f1;
 
 import static fishpond.TestSupport.implemented;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fishpond.baseline.AlwaysOnScheduler;
@@ -21,10 +22,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Checks the student's {@link SingleTankDp} against brute force on small
+ * Checks the student's {@link SingleTankDijkstra} against brute force on small
  * windows and against the baselines on full days. SKIPPED until written.
  */
-class SingleTankDpTest {
+class SingleTankDijkstraTest {
 
     private static final LocalDate SUNNY_MONDAY = LocalDate.of(2024, 4, 8);
     private static final LocalDate RAINY_DAY = LocalDate.of(2024, 12, 10);
@@ -41,7 +42,7 @@ class SingleTankDpTest {
     }
 
     private static DiscreteScore dp(TankDayModel m) {
-        TankSchedule s = implemented(() -> new SingleTankDp().plan(m));
+        TankSchedule s = implemented(() -> new SingleTankDijkstra().plan(m));
         assertEquals(m.slots(), s.slots(), "schedule must cover every slot");
         return DiscreteScorer.score(m, s);
     }
@@ -71,7 +72,7 @@ class SingleTankDpTest {
         assertEquals(best.slotsBelow(), mine.slotsBelow());
         // Rounding the battery to levels may cost a little; allow 5 %.
         assertTrue(mine.costVnd() <= best.costVnd() * 1.05 + 1.0,
-                "DP cost " + mine.costVnd() + " vs optimum " + best.costVnd());
+                "Dijkstra cost " + mine.costVnd() + " vs optimum " + best.costVnd());
     }
 
     @Test
@@ -104,5 +105,30 @@ class SingleTankDpTest {
         DiscreteScore best = brute(m);
         assertEquals(best.slotsBelow(), mine.slotsBelow());
         assertEquals(best.costVnd(), mine.costVnd(), 1e-6);
+    }
+
+    @Test
+    void refusesNegativeEdgeWeights() {
+        // Dijkstra is only correct when no edge is negative; selling power back would break that.
+        DiscretizedTankDayModel m = day(farm, SUNNY_MONDAY, 1, 2.0);
+        TankDayModel paid = new TankDayModel() {
+            public int slots() { return m.slots(); }
+            public double slotHours() { return m.slotHours(); }
+            public int oxygenLevels() { return m.oxygenLevels(); }
+            public double oxygenMgL(int level) { return m.oxygenMgL(level); }
+            public int initialOxygenLevel() { return m.initialOxygenLevel(); }
+            public double oxygenThresholdMgL() { return m.oxygenThresholdMgL(); }
+            public boolean belowThreshold(int level) { return m.belowThreshold(level); }
+            public int nextOxygenLevel(int slot, int level, boolean on) { return m.nextOxygenLevel(slot, level, on); }
+            public double batteryCapacityKwh() { return m.batteryCapacityKwh(); }
+            public double batteryReserveKwh() { return m.batteryReserveKwh(); }
+            public double initialBatteryKwh() { return m.initialBatteryKwh(); }
+            public double priceVndPerKwh(int slot) { return m.priceVndPerKwh(slot); }
+            public EnergyStep energyStep(int slot, double battery, boolean on) {
+                EnergyStep e = m.energyStep(slot, battery, on);
+                return new EnergyStep(e.nextBatteryKwh(), e.gridKwh(), -1.0);
+            }
+        };
+        assertThrows(IllegalArgumentException.class, () -> new SingleTankDijkstra().plan(paid));
     }
 }

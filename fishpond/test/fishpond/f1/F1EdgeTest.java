@@ -47,7 +47,7 @@ class F1EdgeTest {
         Random rnd = new Random(1);
         for (int k = 0; k < 400; k++) {
             FakeModels.Tank m = FakeModels.Tank.random(rnd, 1 + rnd.nextInt(10), 2 + rnd.nextInt(5), false);
-            DiscreteScore dp = DiscreteScorer.score(m, new SingleTankDp().plan(m));
+            DiscreteScore dp = DiscreteScorer.score(m, new SingleTankDijkstra().plan(m));
             assertSameScore(DiscreteScorer.score(m, new BruteForceSingleTank().plan(m)), dp, "case " + k);
         }
     }
@@ -57,9 +57,9 @@ class F1EdgeTest {
         Random rnd = new Random(2);
         for (int k = 0; k < 400; k++) {
             FakeModels.Tank m = FakeModels.Tank.random(rnd, 1 + rnd.nextInt(10), 2 + rnd.nextInt(5), true);
-            DiscreteScore dp = DiscreteScorer.score(m, new SingleTankDp().plan(m));
+            DiscreteScore dp = DiscreteScorer.score(m, new SingleTankDijkstra().plan(m));
             DiscreteScore brute = DiscreteScorer.score(m, new BruteForceSingleTank().plan(m));
-            assertTrue(dp.compareTo(brute) >= 0, "DP cannot beat brute force, case " + k);
+            assertTrue(dp.compareTo(brute) >= 0, "Dijkstra cannot beat brute force, case " + k);
             assertEquals(brute.slotsBelow(), dp.slotsBelow(), "case " + k);
         }
     }
@@ -69,14 +69,14 @@ class F1EdgeTest {
         // One slot, already below, aerator cannot lift it: every plan ends 1 slot below.
         FakeModels.Tank hopeless = new FakeModels.Tank(1, 4, 3, 0, new int[] {0}, new int[] {2},
                 new double[] {0}, new double[] {2000}, 0, 0, 0, 0.75);
-        DiscreteScore s = DiscreteScorer.score(hopeless, new SingleTankDp().plan(hopeless));
+        DiscreteScore s = DiscreteScorer.score(hopeless, new SingleTankDijkstra().plan(hopeless));
         assertEquals(1, s.slotsBelow());
         assertEquals(0, s.costVnd(), EPS, "a hopeless slot should not buy power for nothing");
 
-        // Starts below, one slot of aeration lifts it: the DP must run it.
+        // Starts below, one slot of aeration lifts it: the plan must run it.
         FakeModels.Tank rescue = new FakeModels.Tank(1, 4, 2, 1, new int[] {2}, new int[] {1},
                 new double[] {0}, new double[] {2000}, 0, 0, 0, 0.75);
-        assertTrue(new SingleTankDp().plan(rescue).on(0));
+        assertTrue(new SingleTankDijkstra().plan(rescue).on(0));
     }
 
     @Test
@@ -84,7 +84,7 @@ class F1EdgeTest {
         Random rnd = new Random(3);
         for (int k = 0; k < 100; k++) {
             FakeModels.Tank m = FakeModels.Tank.random(rnd, 1 + rnd.nextInt(8), 2 + rnd.nextInt(4), true);
-            assertEquals(m.slots(), new SingleTankDp(2).plan(m).slots());
+            assertEquals(m.slots(), new SingleTankDijkstra(2).plan(m).slots());
         }
     }
 
@@ -156,14 +156,14 @@ class F1EdgeTest {
     @Test
     void sequentialRejectsAnOrderThatRepeatsATank() {
         FakeModels.Farm m = FakeModels.Farm.flat(2, 3, 3);
-        SequentialScheduler s = new SequentialScheduler(new SingleTankDp(), new int[] {0, 0});
+        SequentialScheduler s = new SequentialScheduler(new SingleTankDijkstra(), new int[] {0, 0});
         assertThrows(IllegalArgumentException.class, () -> s.plan(m));
     }
 
     @Test
     void sequentialRejectsAnOrderWithATankOutOfRange() {
         FakeModels.Farm m = FakeModels.Farm.flat(2, 3, 3);
-        SequentialScheduler s = new SequentialScheduler(new SingleTankDp(), new int[] {0, 2});
+        SequentialScheduler s = new SequentialScheduler(new SingleTankDijkstra(), new int[] {0, 2});
         assertThrows(IllegalArgumentException.class, () -> s.plan(m));
     }
 

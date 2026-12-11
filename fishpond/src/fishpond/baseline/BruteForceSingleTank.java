@@ -9,7 +9,7 @@ import fishpond.sim.DiscreteScorer;
 /**
  * Answer key for small windows: tries all 2^T on/off schedules and keeps the
  * best by {@link DiscreteScore}. The battery is followed exactly (no rounding),
- * so a DP that rounds the battery may come out slightly worse.
+ * so a planner that rounds the battery may come out slightly worse.
  */
 public final class BruteForceSingleTank implements SingleTankScheduler {
 

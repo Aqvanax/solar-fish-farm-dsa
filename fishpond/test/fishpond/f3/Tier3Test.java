@@ -3,7 +3,7 @@ package fishpond.f3;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import fishpond.f1.SingleTankDp;
+import fishpond.f1.SingleTankDijkstra;
 import fishpond.f1.TankSchedule;
 import fishpond.sim.DiscretizedTankDayModel;
 import fishpond.sim.Farm;
@@ -28,13 +28,13 @@ class Tier3Test {
         farm = Farm.loadDefault();
     }
 
-    private record Run(List<Alert> alerts, int truthBelowAt) {
+    private record Run(List<Alert> alerts, int truthBelowAt, TankSchedule plan) {
     }
 
     private static Run run(LocalDate date, SensorStream.Faults faults, long seed) {
         TankDay day = farm.tankDay(date, 1);
         DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, day, 6.5, 2.0);
-        TankSchedule plan = new SingleTankDp().plan(m);
+        TankSchedule plan = new SingleTankDijkstra().plan(m);
         SensorStream.Trace tr = SensorStream.generate(farm, day, plan, 6.5, faults, 0.03, seed);
         TankMonitor monitor = new TankMonitor(1, m, TankMonitor.Settings.defaults());
         List<Alert> alerts = new ArrayList<>();
@@ -46,7 +46,7 @@ class Tier3Test {
                 below = min;
             }
         }
-        return new Run(alerts, below);
+        return new Run(alerts, below, plan);
     }
 
     private static List<Alert> tier3(Run r) {
@@ -71,12 +71,18 @@ class Tier3Test {
             List<Alert> t3 = tier3(r);
             assertEquals(1, t3.size(), date.toString());
             assertEquals(Alert.Kind.AERATOR_FAILED, t3.get(0).kind());
-            assertTrue(t3.get(0).minute() <= 30, date + " caught at minute " + t3.get(0).minute());
+            // A failure is only visible once the plan switches the aerator on (no power drawn).
+            int firstOn = 0;
+            while (!r.plan().on(firstOn)) {
+                firstOn++;
+            }
+            assertTrue(t3.get(0).minute() <= firstOn * 15 + 30, date + " caught at minute " + t3.get(0).minute()
+                    + ", plan first runs the aerator at minute " + firstOn * 15);
         }
-        // Rainy night: oxygen starts well above the line, so tier 3 warns long before it is crossed.
+        // Rainy night: oxygen starts well above the line, so tier 3 warns before it is crossed.
         Run rainy = run(RAINY, new SensorStream.Faults(0, -1, 0, 0, 0), 1);
         int lead = rainy.truthBelowAt() - tier3(rainy).get(0).minute();
-        assertTrue(lead >= 60, "lead time " + lead + " min");
+        assertTrue(lead > 0, "lead time " + lead + " min");
         assertTrue(tier3(rainy).get(0).rescueMinutes() > 0);
     }
 

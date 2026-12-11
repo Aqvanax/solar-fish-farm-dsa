@@ -3,7 +3,7 @@ package fishpond.f1;
 /**
  * One tank of a farm as a {@link TankDayModel}, with the other tanks' aerators
  * already fixed ({@code othersOn[slot]} of them run in each slot). The energy
- * is the whole farm's, so a DP on this view minimises the farm's total cost
+ * is the whole farm's, so a shortest path on this view minimises the farm's total cost
  * given the others. Used by {@link SequentialScheduler}.
  */
 public final class FarmTankView implements TankDayModel {

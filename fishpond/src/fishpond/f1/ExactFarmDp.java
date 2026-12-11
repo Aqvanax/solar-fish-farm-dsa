@@ -4,9 +4,12 @@ import fishpond.sim.DiscreteScore;
 import java.util.Arrays;
 
 /**
- * Exact (c): the {@link SingleTankDp} idea on the JOINT state of all tanks,
+ * Exact (c): the single-tank shortest path on the JOINT state of all tanks,
  * (slot, oxygen level of every tank, battery level), with 2^N on/off
- * combinations per slot. Same forward filling, exact battery carried per
+ * combinations per slot. Solved by relaxing every state in slot order (a
+ * topological order, as in fishpond.baseline.SingleTankDp), so its time does
+ * not depend on how cheap the best plan is: the answer key must finish on
+ * every window. Same forward filling, exact battery carried per
  * state, same score and tie-break. The answer key for (a) and (b) at small
  * size: S = B·D^N states per slot, O(T·S·2^N·N) time, O(T·S) memory for the
  * parent pointers. Refuses sizes above {@code maxStates}.

@@ -5,8 +5,8 @@ import fishpond.f1.TankDayModel;
 
 /**
  * The same tank-day with a different edge weight: grid kWh instead of money
- * (money only breaks ties). The DP itself is unchanged; only the weight of an
- * edge in the state DAG differs.
+ * (money only breaks ties). The planner itself is unchanged; only the weight of an
+ * edge in the state graph differs.
  */
 record KwhWeights(TankDayModel day, double kwhWeight) implements TankDayModel {
 

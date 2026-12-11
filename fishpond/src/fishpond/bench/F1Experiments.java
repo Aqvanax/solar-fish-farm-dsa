@@ -2,13 +2,14 @@ package fishpond.bench;
 
 import fishpond.baseline.AlwaysOnScheduler;
 import fishpond.baseline.PerTankFarmScheduler;
+import fishpond.baseline.SingleTankDp;
 import fishpond.baseline.ThresholdScheduler;
 import fishpond.f1.ExactFarmDp;
 import fishpond.f1.FarmDayModel;
 import fishpond.f1.FarmSchedule;
 import fishpond.f1.MultiTankScheduler;
 import fishpond.f1.SequentialScheduler;
-import fishpond.f1.SingleTankDp;
+import fishpond.f1.SingleTankDijkstra;
 import fishpond.f1.UrgencyGreedy;
 import fishpond.sim.DiscreteScore;
 import fishpond.sim.DiscreteScorer;
@@ -49,14 +50,14 @@ final class F1Experiments {
     }
 
     Table batteryLevels() {
-        Table t = new Table("F1.1 Single-tank DP: battery levels versus cost and time",
+        Table t = new Table("F1.1 Single-tank Dijkstra: battery levels versus cost and time",
                 "Tank 1, battery 2 kWh at dawn. Cost on the discrete model (VND/day).",
                 "date", "battery_levels", "states_per_slot", "cost_vnd", "p50_ms", "p95_ms");
         for (LocalDate date : List.of(SUNNY, RAINY)) {
             DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, farm.tankDay(date, 1),
                     START_OXYGEN, 2.0);
             for (int levels : new int[] {26, 51, 101, 201, 401}) {
-                var r = Timer.time(2, 10, () -> DiscreteScorer.score(m, new SingleTankDp(levels).plan(m)));
+                var r = Timer.time(2, 10, () -> DiscreteScorer.score(m, new SingleTankDijkstra(levels).plan(m)));
                 t.row(date, levels, levels * m.oxygenLevels(), r.value().costVnd(), r.p50Ms(), r.p95Ms());
             }
         }
@@ -114,6 +115,7 @@ final class F1Experiments {
         s.put("threshold(+0.5)", new PerTankFarmScheduler(new ThresholdScheduler(0.5)));
         s.put("(b) greedy", new UrgencyGreedy());
         s.put("(a) sequential", new SequentialScheduler());
+        s.put("(a) sequential, slot-order DP", new SequentialScheduler(new SingleTankDp(), null));
         return s;
     }
 
@@ -176,7 +178,7 @@ final class F1Experiments {
             double worst = 0;
             String bestOrder = "";
             for (int[] order : permutations(m.tanks())) {
-                FarmSchedule s = new SequentialScheduler(new SingleTankDp(), order).plan(m);
+                FarmSchedule s = new SequentialScheduler(new SingleTankDijkstra(), order).plan(m);
                 double c = DiscreteScorer.score(m, s).costVnd();
                 if (c < best) {
                     best = c;

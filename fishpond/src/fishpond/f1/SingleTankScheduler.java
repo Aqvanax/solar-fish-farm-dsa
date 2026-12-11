@@ -12,7 +12,8 @@ package fishpond.f1;
  * </ol>
  * fishpond.sim.DiscreteScorer computes exactly this score for any schedule.
  *
- * <p>Contract type (Claude). Implementations: {@link SingleTankDp} (student),
+ * <p>Contract type (Claude). Implementations: {@link SingleTankDijkstra} (student),
+ * the slot-order DP,
  * always-on and threshold baselines (Claude).
  */
 public interface SingleTankScheduler {

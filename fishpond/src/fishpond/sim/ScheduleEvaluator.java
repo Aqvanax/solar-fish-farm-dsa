@@ -6,7 +6,7 @@ import fishpond.f1.TankSchedule;
 /**
  * Replays a schedule on the continuous model (not the discretised one), so
  * every strategy is scored the same way, including the rounding error of a
- * DP that planned on coarse levels.
+ * planner that planned on coarse levels.
  */
 public final class ScheduleEvaluator {
 

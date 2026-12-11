@@ -2,6 +2,7 @@ package fishpond.f2;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.IntFunction;
 
 /**
  * CORE — builds the source → pump → slot → sink network and reads the
@@ -14,6 +15,17 @@ import java.util.List;
  */
 public final class MaxFlowPumpScheduler implements PumpScheduler {
 
+    private final IntFunction<? extends MaxFlow> newNetwork;
+
+    public MaxFlowPumpScheduler() {
+        this(EdmondsKarp::new);
+    }
+
+    /** Same network on another max-flow algorithm; {@code newNetwork} gets the vertex count. */
+    public MaxFlowPumpScheduler(IntFunction<? extends MaxFlow> newNetwork) {
+        this.newNetwork = newNetwork;
+    }
+
     @Override
     public PumpAssignment schedule(List<PumpJob> jobs, int[] freeCapacity) {
         PumpScheduler.requireValidCapacity(freeCapacity);
@@ -23,7 +35,7 @@ public final class MaxFlowPumpScheduler implements PumpScheduler {
         int firstJob = 1;
         int firstSlot = firstJob + jobCount;
         int sink = firstSlot + slots;
-        EdmondsKarp network = new EdmondsKarp(sink + 1);
+        MaxFlow network = newNetwork.apply(sink + 1);
 
         int[][] runEdge = new int[jobCount][slots];
         for (int j = 0; j < jobCount; j++) {

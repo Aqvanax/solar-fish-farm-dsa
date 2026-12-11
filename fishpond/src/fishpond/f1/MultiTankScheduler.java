@@ -6,7 +6,7 @@ package fishpond.f1;
  * (tank, slot) pairs first, then lowest grid cost.
  *
  * <p>Contract type (Claude). Implementations: {@link UrgencyGreedy}
- * (student), sequential (a) and exact small-size DP (c), baselines (Claude).
+ * (student), sequential (a) and exact small-size joint DP (c), baselines (Claude).
  */
 public interface MultiTankScheduler {
 

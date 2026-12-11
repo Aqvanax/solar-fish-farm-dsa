@@ -17,7 +17,7 @@ import java.util.PriorityQueue;
  *       already at the top oxygen level are skipped.</li>
  * </ol>
  * No look-ahead: it never pre-aerates before an expensive slot. That is the gap
- * the DP closes. O(T·N·(T + log N)) with the O(T) urgency walk.
+ * the shortest-path planner closes. O(T·N·(T + log N)) with the O(T) urgency walk.
  */
 public final class UrgencyGreedy implements MultiTankScheduler {
 

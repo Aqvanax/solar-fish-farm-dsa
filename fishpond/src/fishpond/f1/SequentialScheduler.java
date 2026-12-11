@@ -6,10 +6,10 @@ import java.util.stream.IntStream;
 
 /**
  * Sequential (a): tanks in order of urgency at slot 0 (most urgent first,
- * ties by index); each tank runs {@link SingleTankDp} on the farm with the
+ * ties by index); each tank runs {@link SingleTankDijkstra} on the farm with the
  * tanks before it already fixed and the tanks after it off. The earlier
  * tanks take the cheap energy first, so the order matters (brief: try all
- * 4! orders at small size). O(N·T·S·2 + N log N).
+ * 4! orders at small size). N single-tank plans + O(N log N) for the order.
  */
 public final class SequentialScheduler implements MultiTankScheduler {
 
@@ -17,7 +17,7 @@ public final class SequentialScheduler implements MultiTankScheduler {
     private final int[] fixedOrder;
 
     public SequentialScheduler() {
-        this(new SingleTankDp(), null);
+        this(new SingleTankDijkstra(), null);
     }
 
     /** {@code order} = tank indices to plan in this order, or null for urgency order. */

@@ -5,7 +5,7 @@ import fishpond.baseline.PerTankFarmScheduler;
 import fishpond.baseline.ThresholdScheduler;
 import fishpond.f1.MultiTankScheduler;
 import fishpond.f1.SequentialScheduler;
-import fishpond.f1.SingleTankDp;
+import fishpond.f1.SingleTankDijkstra;
 import fishpond.f1.TankSchedule;
 import fishpond.f1.UrgencyGreedy;
 import fishpond.sim.DiscreteScore;
@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** F1 experiments added 28/11: farm size N = 4..20, and the same DP with kWh instead of money as edge weight. */
+/** F1 experiments added 28/11: farm size N = 4..20, and the same planner with kWh instead of money as edge weight. */
 final class F1ScalingExperiments {
 
     private static final int[] TANKS = {4, 8, 12, 16, 20};
@@ -38,7 +38,7 @@ final class F1ScalingExperiments {
     private static final double PLANNING_MARGIN = 0.0;
     /** Battery levels (c) would use, as in F1.3. */
     private static final int EXACT_BATTERY_LEVELS = 10;
-    /** kWh first: 1e-6 kWh outweighs any money difference the DP can tell apart (COST_EPS = 1e-6). */
+    /** kWh first: 1e-6 kWh outweighs any money difference the planner can tell apart (COST_EPS = 1e-6). */
     private static final double KWH_WEIGHT = 1e6;
 
     private final Farm farm;
@@ -106,8 +106,8 @@ final class F1ScalingExperiments {
     }
 
     Table moneyVsKwh() {
-        Table t = new Table("F1.7 One DP, two edge weights: money (VND) or grid energy (kWh)",
-                "Single-tank DP (201 battery levels), summed over 4 tanks, mean per day. Money weight = kWh x EVN price of the"
+        Table t = new Table("F1.7 One shortest path, two edge weights: money (VND) or grid energy (kWh)",
+                "Single-tank Dijkstra (201 battery levels), summed over 4 tanks, mean per day. Money weight = kWh x EVN price of the"
                         + " slot; kWh weight = kWh (ties broken by money). Both plans scored on the same discrete"
                         + " model. changed_tank_days = tank-days where the two plans differ. Configuration 2 forces grid"
                         + " purchases (rainy week, empty battery at dawn) to see whether the weight changes the plan.",
@@ -123,14 +123,14 @@ final class F1ScalingExperiments {
     }
 
     private void weightRow(Table t, String config, List<LocalDate> days, double startBattery) {
-        SingleTankDp dp = new SingleTankDp();
+        SingleTankDijkstra dijkstra = new SingleTankDijkstra();
         double[] total = new double[5];
         for (LocalDate date : days) {
             for (int i = 0; i < farm.params().tankCount(); i++) {
                 DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, farm.tankDay(date, i),
                         START_OXYGEN, startBattery);
-                TankSchedule byMoney = dp.plan(m);
-                TankSchedule byKwh = dp.plan(new KwhWeights(m, KWH_WEIGHT));
+                TankSchedule byMoney = dijkstra.plan(m);
+                TankSchedule byKwh = dijkstra.plan(new KwhWeights(m, KWH_WEIGHT));
                 DiscreteScore money = DiscreteScorer.score(m, byMoney);
                 DiscreteScore kwh = DiscreteScorer.score(m, byKwh);
                 total[0] += money.costVnd();

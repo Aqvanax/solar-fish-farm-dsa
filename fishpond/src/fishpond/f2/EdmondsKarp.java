@@ -26,6 +26,7 @@ public final class EdmondsKarp implements MaxFlow {
     private int solvedSource = -1;
     private int solvedSink = -1;
     private long solvedFlow;
+    private int augmentations;
 
     public EdmondsKarp(int vertexCount) {
         if (vertexCount < 2) {
@@ -79,9 +80,15 @@ public final class EdmondsKarp implements MaxFlow {
                 residual.set(e ^ 1, residual.get(e ^ 1) + bottleneck);
             }
             total += bottleneck;
+            augmentations++;
         }
         solvedFlow = total;
         return total;
+    }
+
+    /** Augmenting paths used so far. */
+    public int augmentations() {
+        return augmentations;
     }
 
     @Override

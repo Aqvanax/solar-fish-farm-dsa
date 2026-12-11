@@ -88,7 +88,7 @@ final class SchedulePanel extends JPanel {
         s.put("Always on", new PerTankFarmScheduler(new AlwaysOnScheduler()));
         s.put("On below threshold +0.5", new PerTankFarmScheduler(new ThresholdScheduler(0.5)));
         s.put("(b) urgency greedy", new UrgencyGreedy());
-        s.put("(a) sequential DP", new SequentialScheduler());
+        s.put("(a) sequential", new SequentialScheduler());
         return s;
     }
 

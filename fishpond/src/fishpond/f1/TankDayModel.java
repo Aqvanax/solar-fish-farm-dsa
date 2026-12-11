@@ -1,7 +1,7 @@
 package fishpond.f1;
 
 /**
- * One tank, one day, already discretised for planning. Everything the DP needs
+ * One tank, one day, already discretised for planning. Everything the planner needs
  * and nothing about how the numbers were produced.
  *
  * <p>Fixed rules baked into the model (not decisions):

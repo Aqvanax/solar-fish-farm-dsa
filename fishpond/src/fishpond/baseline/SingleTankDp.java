@@ -1,11 +1,18 @@
-package fishpond.f1;
+package fishpond.baseline;
 
+import fishpond.f1.EnergyStep;
+import fishpond.f1.SingleTankScheduler;
+import fishpond.f1.TankDayModel;
+import fishpond.f1.TankSchedule;
 import fishpond.sim.DiscreteScore;
 import java.util.Arrays;
 
 /**
- * CORE — DP over the state DAG (slot, oxygen level, battery level): shortest
- * path where an edge weight is the grid cost of that slot.
+ * Baseline (the core until 04/12): the same shortest path as
+ * {@code SingleTankDijkstra}, found by relaxing every edge in slot order, which
+ * is a topological order of the state DAG (one Bellman–Ford pass). Works for
+ * any sign of the weights and takes the same time every day, but must solve
+ * every reachable state; kept to compare against Dijkstra (F1.9).
  *
  * <p>Filled forward ("cheapest way to reach this state"), because the battery
  * is a real number: each state carries the exact battery of its best path, and
@@ -24,6 +31,7 @@ public final class SingleTankDp implements SingleTankScheduler {
     private static final double BATTERY_EPS = 1e-9;
 
     private final int batteryLevels;
+    private int reached;
 
     public SingleTankDp() {
         this(DEFAULT_BATTERY_LEVELS);
@@ -34,6 +42,11 @@ public final class SingleTankDp implements SingleTankScheduler {
             throw new IllegalArgumentException("need at least 2 battery levels, got " + batteryLevels);
         }
         this.batteryLevels = batteryLevels;
+    }
+
+    /** States reached (and so relaxed) in the last {@link #plan} call, dawn state included. */
+    public int reached() {
+        return reached;
     }
 
     @Override
@@ -49,12 +62,16 @@ public final class SingleTankDp implements SingleTankScheduler {
                 0, 0.0, model.initialBatteryKwh());
         int[][] parent = new int[slots][states];
         boolean[][] action = new boolean[slots][states];
+        reached = 1;
 
         for (int t = 0; t < slots; t++) {
             Layer next = new Layer(states);
             for (int s = 0; s < states; s++) {
                 if (!current.reached(s)) {
                     continue;
+                }
+                if (t > 0) {
+                    reached++;
                 }
                 int oxygen = s / batteryLevels;
                 for (boolean on : new boolean[] {false, true}) {
