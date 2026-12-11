@@ -1,4 +1,4 @@
-# The repository holds only the README, the code (with the data and sprites it needs), the GUI and the report.
+# The repository holds only the README, the code (with the data and sprites it needs), the GUI and a demo video.
 
 # build output
 fishpond/bin/
@@ -9,7 +9,7 @@ fishpond/results/
 fishpond/docs/
 fishpond/.zed/
 
-# report: committed once the draft is complete
+# report and slides stay on the author's machine (they carry the author's real name)
 report/
 
 # everything else in this folder (course material, design notes, other data)
