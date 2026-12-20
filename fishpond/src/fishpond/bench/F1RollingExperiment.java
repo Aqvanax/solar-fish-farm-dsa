@@ -1,6 +1,9 @@
 package fishpond.bench;
 
+import fishpond.f1.MultiTankScheduler;
+import fishpond.f1.SequentialScheduler;
 import fishpond.f1.UrgencyGreedy;
+import java.util.function.Supplier;
 import fishpond.sim.DiscretizedFarmDayModel;
 import fishpond.sim.Farm;
 import fishpond.sim.FarmDayResult;
@@ -41,15 +44,27 @@ final class F1RollingExperiment {
                         + " simulation of one day (median).",
                 "loop", "forecast", "margin_mgL", "days", "mean_cost_vnd_per_day", "mean_grid_kwh",
                 "mean_min_below", "days_with_dip", "worst_day_min", "day_ms");
-        row(t, false, false, 0.0);
-        row(t, false, true, 0.0);
-        row(t, true, true, 0.0);
-        row(t, true, true, 0.25);
-        row(t, true, false, 0.0);
+        row(t, UrgencyGreedy::new, false, false, 0.0);
+        row(t, UrgencyGreedy::new, false, true, 0.0);
+        row(t, UrgencyGreedy::new, true, true, 0.0);
+        row(t, UrgencyGreedy::new, true, true, 0.25);
+        row(t, UrgencyGreedy::new, true, false, 0.0);
         return t;
     }
 
-    private void row(Table t, boolean rolling, boolean persistence, double margin) {
+    /** Same replay with the sequential (per-tank Dijkstra) planner (a), on yesterday's weather. */
+    Table rollingSequential() {
+        Table t = new Table("F1.10 Forecast error with the sequential Dijkstra planner",
+                "Sequential (a), same setup as F1.8: 4 tanks, 2024-01-02 to 12-29, forecast = the day before.",
+                "loop", "forecast", "margin_mgL", "days", "mean_cost_vnd_per_day", "mean_grid_kwh",
+                "mean_min_below", "days_with_dip", "worst_day_min", "day_ms");
+        row(t, SequentialScheduler::new, false, true, 0.0);
+        row(t, SequentialScheduler::new, true, true, 0.0);
+        row(t, SequentialScheduler::new, true, true, 0.25);
+        return t;
+    }
+
+    private void row(Table t, Supplier<MultiTankScheduler> scheduler, boolean rolling, boolean persistence, double margin) {
         Farm planning = (persistence ? yesterday : farm).withPlanningMargin(margin);
         FarmEvaluator evaluator = new FarmEvaluator(farm);
         int n = farm.params().tankCount();
@@ -68,9 +83,9 @@ final class F1RollingExperiment {
                     START_BATTERY);
             long start = System.nanoTime();
             FarmDayResult r = rolling
-                    ? evaluator.evaluate(real, new RollingHorizon(seen, new UrgencyGreedy()), oxygen,
+                    ? evaluator.evaluate(real, new RollingHorizon(seen, scheduler.get()), oxygen,
                             START_BATTERY)
-                    : evaluator.evaluate(real, new UrgencyGreedy().plan(seen), oxygen, START_BATTERY);
+                    : evaluator.evaluate(real, scheduler.get().plan(seen), oxygen, START_BATTERY);
             ms[days] = (System.nanoTime() - start) / 1e6;
             cost += r.costVnd();
             grid += r.gridKwh();

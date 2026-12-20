@@ -202,7 +202,8 @@ final class TankView extends JComponent {
         g.setFont(new Font(MainWindow.FONT, Font.PLAIN, fontSize));
         g.setColor(TEXT);
         int line = fontSize + 8;
-        g.drawString(String.format("O2 %.1f mg/L (need ≥ %.0f)", oxygen, threshold), x, y + line);
+        // Clamp the shown value: a tiny negative from the simulation would print as "-0.0".
+        g.drawString(String.format("O2 %.1f mg/L (need ≥ %.0f)", Math.max(0.0, oxygen), threshold), x, y + line);
         g.drawString("Aerator: " + (aeratorRunning ? "running" : "off"), x, y + 2 * line);
     }
 
