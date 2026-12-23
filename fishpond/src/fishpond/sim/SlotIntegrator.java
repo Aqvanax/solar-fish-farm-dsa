@@ -1,12 +1,12 @@
 package fishpond.sim;
 
 /** Runs the continuous oxygen equation across one slot in 1-minute steps. */
-final class SlotIntegrator {
+public final class SlotIntegrator {
 
     private SlotIntegrator() {
     }
 
-    static double oxygenAfterSlot(TankPhysics physics, TankDay day, int slot, double oxygen,
+    public static double oxygenAfterSlot(TankPhysics physics, TankDay day, int slot, double oxygen,
             boolean aeratorOn) {
         return integrate(physics, day, slot, oxygen, aeratorOn, null);
     }

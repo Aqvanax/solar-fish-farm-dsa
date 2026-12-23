@@ -41,6 +41,11 @@ public final class Experiments {
             write(md, out, "f1_8_rolling_horizon", new F1RollingExperiment(farm).rolling());
             write(md, out, "f1_10_rolling_sequential", new F1RollingExperiment(farm).rollingSequential());
         }
+        if (only.equals("all") || only.equals("f1") || only.equals("checks")) {
+            F1AnswerKeyChecks checks = new F1AnswerKeyChecks(farm);
+            write(md, out, "f1_11_short_windows", checks.shortWindows());
+            write(md, out, "f1_12_monotone_slot", checks.monotoneSlotEquation());
+        }
         if (only.equals("all") || only.equals("f2")) {
             F2Experiments f2 = new F2Experiments(WeatherYear.load(WeatherYear.DEFAULT_FILE));
             write(md, out, "f2_1_real_farms", f2.realFarms());
