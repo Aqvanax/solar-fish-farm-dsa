@@ -1,6 +1,5 @@
 package fishpond.gui;
 
-import fishpond.f1.UrgencyGreedy;
 import fishpond.f1.TankSchedule;
 import fishpond.f3.Alert;
 import fishpond.f3.AlertBoard;
@@ -32,8 +31,9 @@ import javax.swing.Timer;
 /**
  * F3 tab: replays one day of sensor readings for all 4 tanks with a fault
  * injected into one of them. Before the replay it already shows the fault, its
- * time and the F1 plan of every tank; the replay adds sensor / expected / real
- * oxygen of the faulty tank and the alert board (priority queue).
+ * time and the chosen F1 plan of every tank (the same four planners as the F1
+ * tab); the replay adds sensor / expected / real oxygen of the faulty tank and
+ * the alert board (priority queue).
  */
 @SuppressWarnings("serial") // Swing panels are never serialised here.
 final class AlarmPanel extends JPanel {
@@ -41,7 +41,9 @@ final class AlarmPanel extends JPanel {
     private static final String[] SCENARIOS = {"No fault", "Aerator fails at 00:00",
             "Aerator fails at 10:00", "Sensor drifts 0.5 mg/L/h from 05:00", "Spikes + 2% missing readings"};
     private static final int MINUTES_PER_TICK = 10;
-    /** Same plan as the farm screen: the farm greedy, no margin (the discrete model rounds oxygen down). */
+    /** The plan the farm screen uses, so both screens start with the same day. */
+    private static final String FARM_SCREEN_PLAN = "Greedy, all tanks";
+    /** No margin, as on the farm screen (the discrete model rounds oxygen down). */
     private static final double PLANNING_MARGIN = 0.0;
     /** Shared farm battery at dawn, as on the farm screen. */
     private static final double FARM_START_BATTERY = 6.0;
@@ -54,6 +56,8 @@ final class AlarmPanel extends JPanel {
 
     private final Farm farm;
     private final JTextField date = new JTextField("2024-12-10", 9);
+    private final JComboBox<String> planner = new JComboBox<>(
+            SchedulePanel.schedulers().keySet().toArray(new String[0]));
     private final JComboBox<String> scenario = new JComboBox<>(SCENARIOS);
     private final JComboBox<String> faultyTank = new JComboBox<>(new String[] {"tank 1", "tank 2", "tank 3", "tank 4"});
     private final TimelineChart chart = new TimelineChart();
@@ -66,6 +70,7 @@ final class AlarmPanel extends JPanel {
     AlarmPanel(Farm farm) {
         super(new BorderLayout(6, 6));
         this.farm = farm;
+        planner.setSelectedItem(FARM_SCREEN_PLAN);
         scenario.setSelectedIndex(1);
         faultyTank.setSelectedIndex(1);
         JButton play = new JButton("Replay");
@@ -73,9 +78,10 @@ final class AlarmPanel extends JPanel {
         JButton instant = new JButton("Whole day now");
         instant.addActionListener(e -> play(false));
         date.addActionListener(e -> preview());
+        planner.addActionListener(e -> preview());
         scenario.addActionListener(e -> preview());
         faultyTank.addActionListener(e -> preview());
-        JPanel controls = Forms.controls(Forms.form("Day (2024):", date, "Fault:", scenario, "Faulty tank:", faultyTank,
+        JPanel controls = Forms.controls(Forms.form("Day (2024):", date, "F1 plan:", planner, "Fault:", scenario, "Faulty tank:", faultyTank,
                 "Clock:", clock), Forms.row(play, instant));
         story.setBorder(BorderFactory.createEmptyBorder(6, 6, 2, 6));
         JPanel north = new JPanel(new BorderLayout());
@@ -95,6 +101,10 @@ final class AlarmPanel extends JPanel {
         add(new JScrollPane(chart), BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
         preview();
+    }
+
+    private String planName() {
+        return (String) planner.getSelectedItem();
     }
 
     private SensorStream.Faults faults() {
@@ -133,7 +143,7 @@ final class AlarmPanel extends JPanel {
         log.clear();
         List<TankRun> runs = new ArrayList<>();
         int bad = faultyTank.getSelectedIndex();
-        boolean[][] on = new UrgencyGreedy().plan(DiscretizedFarmDayModel.standard(
+        boolean[][] on = SchedulePanel.schedulers().get(planName()).plan(DiscretizedFarmDayModel.standard(
                 farm.withPlanningMargin(PLANNING_MARGIN), day, 6.5, FARM_START_BATTERY)).on();
         for (int i = 0; i < farm.params().tankCount(); i++) {
             TankDay td = farm.tankDay(day, i);
@@ -214,7 +224,7 @@ final class AlarmPanel extends JPanel {
             names[i] = "tank " + (i + 1) + (i == tank && scenario.getSelectedIndex() != 0 ? " (fault)" : "");
             on[i] = runs.get(i).plan().aeratorOn();
         }
-        chart.addOnOff("F1 greedy plan: when each aerator should be ON (blue)", names, on, new Color(0x1f77b4));
+        chart.addOnOff("F1 plan (" + planName() + "): when each aerator should be ON (blue)", names, on, new Color(0x1f77b4));
     }
 
     private List<TimelineChart.Event> events(boolean[] planOn, int upTo, int firstAlarm) {

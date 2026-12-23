@@ -58,6 +58,9 @@ public final class Experiments {
             write(md, out, "f3_2_alarm_tiers", f3.alarmTiers());
             write(md, out, "f3_3_year_throughput", new F3ThroughputExperiment(farm).throughput());
         }
+        if (only.equals("all") || only.equals("f3") || only.equals("plans")) {
+            write(md, out, "f3_5_alarm_on_every_plan", new F3PlanExperiment(farm).alarmOnEveryPlan());
+        }
         if (only.equals("all") || only.equals("choice")) {
             MethodChoiceExperiments c = new MethodChoiceExperiments(farm, WeatherYear.load(WeatherYear.DEFAULT_FILE));
             write(md, out, "f1_9_dag_vs_dijkstra", c.dagVersusDijkstra());
