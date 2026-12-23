@@ -7,7 +7,7 @@ import java.util.PriorityQueue;
 
 /**
  * CORE — sliding median with a max-heap and a min-heap plus lazy deletion,
- * amortised O(log w) per value.
+ * amortised O(log h) per value, h = values stored in the heaps (at least the window).
  *
  * <p>{@code low} (max-heap) holds the smaller half, {@code high} (min-heap)
  * the larger half; {@code low} has the same count as {@code high} or one more,

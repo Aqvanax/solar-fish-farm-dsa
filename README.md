@@ -45,13 +45,21 @@ Sprites: CC0 pixel art from OpenGameArt, see `fishpond/assets/CREDITS.md`.
 
 ## Run
 
-Java 21 and the JUnit 5 console launcher (`~/.local/share/java/junit-platform-console-standalone.jar`).
+Java 21. The tests also need the JUnit 5 console launcher (one jar, version 1.12.2). To install it once:
+
+```sh
+mkdir -p ~/.local/share/java
+curl -L -o ~/.local/share/java/junit-platform-console-standalone.jar \
+  https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.12.2/junit-platform-console-standalone-1.12.2.jar
+```
+
+The GUI and the experiments run without it (the compiler only prints a warning).
 
 ```sh
 cd fishpond
-./test.sh      # all tests
+./test.sh      # all 94 tests
 ./run.sh       # GUI
-./bench.sh     # all experiments, writes results/
+./bench.sh     # all experiments, creates the folder results/
 ```
 
 ## Commit history

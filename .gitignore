@@ -9,7 +9,7 @@ fishpond/results/
 fishpond/docs/
 fishpond/.zed/
 
-# report and slides stay on the author's machine (they carry the author's real name)
+# report and slides are handed in separately
 report/
 
 # everything else in this folder (course material, design notes, other data)

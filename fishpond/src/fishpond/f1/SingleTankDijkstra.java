@@ -20,7 +20,8 @@ import java.util.PriorityQueue;
  * best path, and the battery level only decides which states count as the
  * same. Ties on (below, cost) go to the record with more battery, so among
  * equally cheap plans the search follows the one that keeps the battery
- * higher along the way.
+ * higher along the way. Because one path is kept per battery level, the plan
+ * is the cheapest on this rounded grid, not for a battery of any real value.
  *
  * <p>Only the vertices reached are stored, in a hash map (a few thousand of the
  * (T+1)·D·B possible). The heap is lazy: an improved vertex is pushed again

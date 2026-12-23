@@ -12,7 +12,8 @@ import java.util.PriorityQueue;
  * deadline has passed leave it; then the free capacity of t goes to the queued
  * jobs with the earliest deadlines (ties: the job listed first), each at most
  * once. Optimal when every slot runs at most one pump; with several pumps per
- * slot it can lose to max flow. O((J + T + R) log J) for R assigned runs.
+ * slot it can lose to max flow. O((J + T + R) log J) for R assigned runs,
+ * plus O(J·T) to create the output table.
  */
 public final class EdfScheduler implements PumpScheduler {
 

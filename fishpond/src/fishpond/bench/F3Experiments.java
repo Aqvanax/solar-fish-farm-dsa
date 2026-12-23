@@ -71,7 +71,7 @@ final class F3Experiments {
 
     Table alarmTiers() {
         Table t = new Table("F3.2 The three alarm tiers on injected faults",
-                "Tank 1, Dijkstra plan with safety margin plan_margin, sensor error ±3 %, 3 seeds per row (minutes from seed 1)."
+                "Tank 1, Dijkstra plan with safety margin plan_margin, sensor error ±3 %, one noise seed (seed 1)."
                         + " Tier 2 raises when the 30-minute trend line reaches the threshold within " + TREND_HORIZON_MIN
                         + " minutes. Columns *_at = first minute of the day at or after the fault start (-1 = never)."
                         + " lead = truth_below_at - tier3_at (sensor drift: fish not at risk, n/a)."
