@@ -1,5 +1,6 @@
 package fishpond.sim;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -7,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fishpond.baseline.AssignmentChecker;
 import fishpond.baseline.FixedHoursScheduler;
 import fishpond.baseline.SyntheticPumpJobs;
+import fishpond.f1.UrgencyGreedy;
 import fishpond.f2.PumpAssignment;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -29,6 +31,17 @@ class PumpWorkloadTest {
         assertEquals(12, in.jobs().size());
         assertEquals(96, in.freeCapacity().length);
         assertEquals(0, in.freeCapacity()[8], "no free solar at 02:00");
+    }
+
+    @Test
+    void freeCapacityIsWhatTheF1GreedyPlanLeaves() {
+        LocalDate day = LocalDate.of(2024, 4, 8);
+        ModelParams p = ModelParams.defaults().scaledTo(4);
+        DiscretizedFarmDayModel model = DiscretizedFarmDayModel.standard(
+                new Farm(p, weather), day, 6.5, p.reserveKwh());
+        int[] expected = PumpWorkload.freeCapacity(model, new UrgencyGreedy().plan(model),
+                p.exchangePumpKw(), p.reserveKwh(), p.batteryOneWay());
+        assertArrayEquals(expected, PumpWorkload.scaledFarm(weather, 4, day, 1, false).freeCapacity());
     }
 
     @Test

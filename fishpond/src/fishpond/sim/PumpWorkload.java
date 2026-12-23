@@ -1,10 +1,9 @@
 package fishpond.sim;
 
-import fishpond.baseline.PerTankFarmScheduler;
 import fishpond.baseline.SyntheticPumpJobs;
-import fishpond.baseline.ThresholdScheduler;
 import fishpond.f1.FarmDayModel;
 import fishpond.f1.FarmSchedule;
+import fishpond.f1.UrgencyGreedy;
 import fishpond.f2.PumpJob;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -87,8 +86,8 @@ public final class PumpWorkload {
 
     /**
      * A farm of {@code tanks} tanks planned over {@code days} days from
-     * {@code start}: real jobs plus the wasted-solar capacity left by a simple
-     * threshold aerator plan. Battery carries over from day to day.
+     * {@code start}: real jobs plus the wasted-solar capacity left by the F1
+     * plan of the {@link UrgencyGreedy}. Battery carries over from day to day.
      */
     public static SyntheticPumpJobs.Instance scaledFarm(WeatherYear weather, int tanks,
             LocalDate start, int days, boolean panelCleaning) {
@@ -99,7 +98,7 @@ public final class PumpWorkload {
         for (int d = 0; d < days; d++) {
             DiscretizedFarmDayModel model = DiscretizedFarmDayModel.standard(
                     farm, start.plusDays(d), 6.5, battery);
-            FarmSchedule plan = new PerTankFarmScheduler(new ThresholdScheduler(0.5)).plan(model);
+            FarmSchedule plan = new UrgencyGreedy().plan(model);
             int[] day = freeCapacity(model, plan, p.exchangePumpKw(), battery, p.batteryOneWay());
             System.arraycopy(day, 0, cap, d * Farm.SLOTS_PER_DAY, day.length);
             battery = endBattery(model, plan, battery);

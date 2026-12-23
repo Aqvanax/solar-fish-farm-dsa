@@ -22,7 +22,11 @@ final class TimelineChart extends JPanel {
     record Series(String name, double[] values, Color color) {
     }
 
-    private sealed interface Lane permits LineLane, OnOffLane {
+    /** One row of the event lane: a dot at {@code minute} with its text beside it; only the text if minute < 0. */
+    record Event(String row, int minute, String text, Color color) {
+    }
+
+    private sealed interface Lane permits LineLane, OnOffLane, EventLane {
         int height();
     }
 
@@ -39,6 +43,12 @@ final class TimelineChart extends JPanel {
         }
     }
 
+    private record EventLane(String title, List<Event> events) implements Lane {
+        public int height() {
+            return 22 + events.size() * EVENT_ROW;
+        }
+    }
+
     static final Color[] PALETTE = {new Color(0x1f77b4), new Color(0xd62728), new Color(0x2ca02c),
             new Color(0x9467bd), new Color(0xff7f0e), new Color(0x8c564b)};
 
@@ -46,6 +56,9 @@ final class TimelineChart extends JPanel {
     private static final int RIGHT = 16;
     private static final int GAP = 10;
     private static final int AXIS = 24;
+    private static final int EVENT_ROW = 18;
+    private static final int DOT = 9;
+    private static final int MINUTES_PER_DAY = 24 * 60;
 
     private final List<Lane> lanes = new ArrayList<>();
 
@@ -66,6 +79,12 @@ final class TimelineChart extends JPanel {
 
     void addOnOff(String title, String[] rows, boolean[][] on, Color color) {
         lanes.add(new OnOffLane(title, rows.clone(), on, color));
+        refresh();
+    }
+
+    /** Moments of the day in a lane of their own, so they never cover a curve or a label. */
+    void addEvents(String title, List<Event> events) {
+        lanes.add(new EventLane(title, List.copyOf(events)));
         refresh();
     }
 
@@ -92,10 +111,36 @@ final class TimelineChart extends JPanel {
                 paintLine(g, l, y, width);
             } else if (lane instanceof OnOffLane o) {
                 paintOnOff(g, o, y, width);
+            } else if (lane instanceof EventLane e) {
+                paintEvents(g, e, y, width);
             }
             y += lane.height() + GAP;
         }
         paintAxis(g, y, width);
+    }
+
+    private void paintEvents(Graphics2D g, EventLane lane, int top, int width) {
+        g.setColor(Color.DARK_GRAY);
+        g.drawString(lane.title(), 6, top + 12);
+        for (int i = 0; i < lane.events().size(); i++) {
+            Event e = lane.events().get(i);
+            int rowTop = top + 18 + i * EVENT_ROW;
+            int baseline = rowTop + EVENT_ROW - 6;
+            g.setColor(new Color(0xf4f6f8));
+            g.fillRect(LEFT, rowTop, width, EVENT_ROW - 3);
+            g.setColor(Color.DARK_GRAY);
+            g.drawString(e.row(), 6, baseline);
+            g.setColor(e.color());
+            if (e.minute() < 0) {
+                g.drawString(e.text(), LEFT + DOT, baseline);
+                continue;
+            }
+            int x = LEFT + (int) Math.round(e.minute() * (double) width / MINUTES_PER_DAY);
+            g.fillOval(x - DOT / 2, rowTop + (EVENT_ROW - 3 - DOT) / 2, DOT, DOT);
+            int textWidth = g.getFontMetrics().stringWidth(e.text());
+            boolean fits = x + DOT + textWidth <= LEFT + width;
+            g.drawString(e.text(), fits ? x + DOT : x - DOT - textWidth, baseline);
+        }
     }
 
     private void paintLine(Graphics2D g, LineLane l, int top, int width) {

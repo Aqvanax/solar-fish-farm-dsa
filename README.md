@@ -57,7 +57,7 @@ The GUI and the experiments run without it (the compiler only prints a warning).
 
 ```sh
 cd fishpond
-./test.sh      # all 94 tests
+./test.sh      # all 99 tests
 ./run.sh       # GUI
 ./bench.sh     # all experiments, creates the folder results/
 ```

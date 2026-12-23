@@ -22,7 +22,7 @@ final class F2Experiments {
     Table realFarms() {
         Table t = new Table("F2.1 Deferrable jobs on real weather: N tanks x 7 days",
                 "Sunny week from 2024-04-08. A free slot = solar that would be wasted because the battery is full"
-                        + " (after the threshold aerator schedule). Numbers = free pump-slot runs.",
+                        + " (after the F1 urgency-greedy aerator plan). Numbers = free pump-slot runs.",
                 "tanks", "jobs", "slots_needed", "free_pump_slots", "fixed_hours", "edf", "max_flow",
                 "edf_ms", "max_flow_ms");
         for (int tanks : new int[] {4, 8, 12, 16, 20}) {

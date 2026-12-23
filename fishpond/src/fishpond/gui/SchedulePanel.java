@@ -59,7 +59,7 @@ final class SchedulePanel extends JPanel {
         super(new BorderLayout(6, 6));
         this.farm = farm;
         this.scheduler = new JComboBox<>(schedulers().keySet().toArray(String[]::new));
-        scheduler.setSelectedItem("(b) urgency greedy");
+        scheduler.setSelectedItem("Greedy, all tanks");
         margin.setSelectedItem(0.0);
 
         JButton run = new JButton("Run");
@@ -86,9 +86,9 @@ final class SchedulePanel extends JPanel {
     static Map<String, MultiTankScheduler> schedulers() {
         Map<String, MultiTankScheduler> s = new LinkedHashMap<>();
         s.put("Always on", new PerTankFarmScheduler(new AlwaysOnScheduler()));
-        s.put("On below threshold +0.5", new PerTankFarmScheduler(new ThresholdScheduler(0.5)));
-        s.put("(b) urgency greedy", new UrgencyGreedy());
-        s.put("(a) sequential", new SequentialScheduler());
+        s.put("Simple threshold", new PerTankFarmScheduler(new ThresholdScheduler(0.5)));
+        s.put("Greedy, all tanks", new UrgencyGreedy());
+        s.put("Dijkstra per tank", new SequentialScheduler());
         return s;
     }
 

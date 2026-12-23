@@ -119,7 +119,7 @@ final class PumpPanel extends JPanel {
         }
         double top = Math.max(1, Arrays.stream(cap).max().orElse(1));
         chart.clear();
-        chart.addLine("Free pump runs per slot (day 1)", 0, top, Double.NaN, List.of(
+        chart.addLine("Free pump runs per slot after the F1 greedy plan (day 1)", 0, top, Double.NaN, List.of(
                 new TimelineChart.Series("capacity (spare solar)", cap, new Color(0xff7f0e)),
                 new TimelineChart.Series("used", used, new Color(0x1f77b4))));
         chart.addOnOff("Jobs placed (day 1)", names.toArray(String[]::new), rows.toArray(boolean[][]::new),
