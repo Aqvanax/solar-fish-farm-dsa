@@ -16,10 +16,12 @@ import java.util.Optional;
  *       model, so they do not raise it; a broken aerator does, while oxygen
  *       is still above the threshold.</li>
  *   <li>Kind of fault (brief table): aerator power ~0 while planned on →
- *       failed; otherwise the residual trend over the last hour tells a slow
- *       steady drift (sensor) from a fast drop (unknown).</li>
+ *       failed; otherwise the residual trend over the last 30 minutes tells a
+ *       slow steady drift (sensor) from a fast drop (unknown). A 60-minute
+ *       trend is too long: a fast drop is caught 10 to 25 minutes after it
+ *       starts, so most of the line would still be flat.</li>
  * </ul>
- * Missing readings (NaN) are skipped. O(log w) per reading.
+ * Missing readings (NaN) are skipped; a sensor that stays silent raises no alarm. Amortised O(log h) per reading, h = values stored in the heaps.
  */
 public final class TankMonitor {
 
@@ -28,7 +30,7 @@ public final class TankMonitor {
             double residualClearMgL, int trendWindow, double driftMaxMgLPerHour, double powerOnKw) {
 
         public static Settings defaults() {
-            return new Settings(15, 0.3, -0.6, -0.3, 60, 1.0, 0.05);
+            return new Settings(15, 0.3, -0.6, -0.3, 30, 1.0, 0.05);
         }
     }
 
@@ -42,6 +44,8 @@ public final class TankMonitor {
     private final SlidingTrend residualTrend;
     private final Hysteresis tier1;
     private final Hysteresis tier3;
+    /** True while the open tier 3 alarm only says "check the sensor". */
+    private boolean onlyDriftOpen;
 
     public TankMonitor(int tank, TankDayModel model, Settings settings) {
         this.tank = tank;
@@ -59,7 +63,8 @@ public final class TankMonitor {
 
     /**
      * Feeds one minute. Returns an alert only on the minute an alarm switches
-     * on (tier 3 is checked first; tier 1 reports only when tier 3 is quiet).
+     * on (tier 3 is checked first; tier 1 reports when tier 3 is quiet or only
+     * suspects sensor drift, so low oxygen is never hidden by "check the sensor").
      */
     public Optional<Alert> update(int minute, double readingMgL, double expectedMgL,
             double aeratorPowerKw, boolean plannedOn) {
@@ -76,9 +81,14 @@ public final class TankMonitor {
         boolean tier3Now = tier3.update(residual.median());
         boolean tier1Now = tier1.update(reading.median());
         if (tier3Now && !tier3Was) {
-            return Optional.of(alert(minute, 3, classify(aeratorPowerKw, plannedOn)));
+            Alert.Kind kind = classify(aeratorPowerKw, plannedOn);
+            onlyDriftOpen = kind == Alert.Kind.SENSOR_DRIFT;
+            boolean lowJustNow = tier1Now && !tier1Was;
+            if (!(onlyDriftOpen && lowJustNow)) {
+                return Optional.of(alert(minute, 3, kind));
+            }
         }
-        if (tier1Now && !tier1Was && !tier3Now) {
+        if (tier1Now && !tier1Was && (!tier3Now || onlyDriftOpen)) {
             return Optional.of(alert(minute, 1, Alert.Kind.LOW_OXYGEN));
         }
         return Optional.empty();

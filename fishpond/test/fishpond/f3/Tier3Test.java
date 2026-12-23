@@ -97,6 +97,27 @@ class Tier3Test {
     }
 
     @Test
+    void fastDropWithTheAeratorRunningIsUrgentNotSensorDrift() {
+        // Readings falling at 2 to 6 mg/L per hour while the aerator draws normal power.
+        for (LocalDate date : new LocalDate[] {SUNNY, RAINY}) {
+            for (double perHour : new double[] {2, 3, 6}) {
+                List<Alert> t3 = tier3(run(date, new SensorStream.Faults(-1, 300, perHour, 0, 0), 1));
+                assertTrue(!t3.isEmpty(), date + " drop " + perHour);
+                assertEquals(Alert.Kind.FAST_DROP_UNKNOWN, t3.get(0).kind(), date + " drop " + perHour);
+                assertTrue(t3.get(0).urgent());
+            }
+        }
+    }
+
+    @Test
+    void lowOxygenIsStillReportedWhenOnlyADriftAlertIsOpen() {
+        // "Check the sensor" must not hide a median that later reaches the threshold.
+        List<Alert> alerts = run(RAINY, new SensorStream.Faults(-1, 300, 0.5, 0, 0), 1).alerts();
+        assertEquals(Alert.Kind.SENSOR_DRIFT, alerts.get(0).kind());
+        assertTrue(alerts.stream().anyMatch(a -> a.kind() == Alert.Kind.LOW_OXYGEN), alerts.toString());
+    }
+
+    @Test
     void boardPutsUrgentShortestRescueFirst() {
         AlertBoard board = new AlertBoard();
         board.raise(new Alert(0, 10, 3, Alert.Kind.SENSOR_DRIFT, 5));
