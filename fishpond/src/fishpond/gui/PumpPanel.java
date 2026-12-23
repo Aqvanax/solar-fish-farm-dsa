@@ -1,6 +1,5 @@
 package fishpond.gui;
 
-import fishpond.baseline.FixedHoursScheduler;
 import fishpond.baseline.SyntheticPumpJobs;
 import fishpond.f2.EdfScheduler;
 import fishpond.f2.MaxFlowPumpScheduler;
@@ -30,7 +29,7 @@ import javax.swing.table.DefaultTableModel;
 /**
  * F2 tab: deferrable pump jobs (water exchange, filter backflush, solids
  * flush, panel cleaning) placed into slots where wasted solar runs them free.
- * Compares fixed hours, EDF and max flow, and draws day 1 of the chosen one.
+ * Compares EDF and max flow, and draws day 1 of the chosen one.
  */
 @SuppressWarnings("serial") // Swing panels are never serialised here.
 final class PumpPanel extends JPanel {
@@ -66,7 +65,6 @@ final class PumpPanel extends JPanel {
 
     private static Map<String, PumpScheduler> schedulers() {
         Map<String, PumpScheduler> s = new LinkedHashMap<>();
-        s.put("Fixed hours from 06:00", new FixedHoursScheduler());
         s.put("EDF (priority queue)", new EdfScheduler());
         s.put("Max flow (Edmonds-Karp)", new MaxFlowPumpScheduler());
         return s;

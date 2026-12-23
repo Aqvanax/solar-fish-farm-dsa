@@ -244,12 +244,12 @@ final class AlarmPanel extends JPanel {
 
     private static String describe(Alert a) {
         String kind = switch (a.kind()) {
-            case LOW_OXYGEN -> "oxygen below threshold";
+            case LOW_OXYGEN -> "OXYGEN BELOW 5";
             case AERATOR_FAILED -> "AERATOR FAILED";
             case SENSOR_DRIFT -> "check sensor (drift)";
             case FAST_DROP_UNKNOWN -> "fast drop, cause unknown";
         };
-        return String.format("%02d:%02d  tank %d  tier %d  %s | rescue in %d min", a.minute() / 60,
-                a.minute() % 60, a.tank() + 1, a.tier(), kind, a.rescueMinutes());
+        return String.format("%02d:%02d  tank %d  %s (%s) | rescue in %d min", a.minute() / 60,
+                a.minute() % 60, a.tank() + 1, kind, a.tier() == 1 ? "level check" : "plan check", a.rescueMinutes());
     }
 }

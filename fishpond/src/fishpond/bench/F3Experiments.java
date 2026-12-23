@@ -3,13 +3,14 @@ package fishpond.bench;
 import fishpond.baseline.RescanExtremes;
 import fishpond.baseline.SlidingTrend;
 import fishpond.baseline.SortedWindowMedian;
-import fishpond.f1.SingleTankDijkstra;
+import fishpond.f1.SequentialScheduler;
 import fishpond.f1.TankSchedule;
 import fishpond.f3.MonotonicDequeExtremes;
 import fishpond.f3.SlidingExtremes;
 import fishpond.f3.SlidingMedian;
 import fishpond.f3.TankMonitor;
 import fishpond.f3.TwoHeapMedian;
+import fishpond.sim.DiscretizedFarmDayModel;
 import fishpond.sim.DiscretizedTankDayModel;
 import fishpond.sim.Farm;
 import fishpond.sim.SensorStream;
@@ -25,6 +26,11 @@ final class F3Experiments {
     private static final int TREND_HORIZON_MIN = 60;
 
     private final Farm farm;
+
+    /** Index of tank 2, the tank that also fails in the GUI demo. */
+    private static final int FAULTY_TANK = 1;
+    /** Shared battery at dawn, as in the F1 experiments. */
+    private static final double FARM_START_BATTERY = 6.0;
 
     F3Experiments(Farm farm) {
         this.farm = farm;
@@ -71,7 +77,7 @@ final class F3Experiments {
 
     Table alarmTiers() {
         Table t = new Table("F3.2 The three alarm tiers on injected faults",
-                "Tank 1, Dijkstra plan with safety margin plan_margin, sensor error ±3 %, one noise seed (seed 1)."
+                "Tank 2 of 4, plan (a) sequential Dijkstra on the shared battery, with safety margin plan_margin, sensor error ±3 %, one noise seed (seed 1)."
                         + " Tier 2 raises when the 30-minute trend line reaches the threshold within " + TREND_HORIZON_MIN
                         + " minutes. Columns *_at = first minute of the day at or after the fault start (-1 = never)."
                         + " lead = truth_below_at - tier3_at (sensor drift: fish not at risk, n/a)."
@@ -92,12 +98,12 @@ final class F3Experiments {
     }
 
     private void scenario(Table t, double margin, LocalDate date, String name, SensorStream.Faults faults) {
-        TankDay day = farm.tankDay(date, 1);
+        TankDay day = farm.tankDay(date, FAULTY_TANK);
         DiscretizedTankDayModel m = DiscretizedTankDayModel.standard(farm, day, 6.5, 2.0);
-        TankSchedule plan = new SingleTankDijkstra().plan(DiscretizedTankDayModel.standard(
-                farm.withPlanningMargin(margin), day, 6.5, 2.0));
+        TankSchedule plan = new TankSchedule(new SequentialScheduler().plan(DiscretizedFarmDayModel.standard(
+                farm.withPlanningMargin(margin), date, 6.5, FARM_START_BATTERY)).on()[FAULTY_TANK]);
         SensorStream.Trace tr = SensorStream.generate(farm, day, plan, 6.5, faults, 0.03, 1);
-        TankMonitor monitor = new TankMonitor(1, m, TankMonitor.Settings.defaults());
+        TankMonitor monitor = new TankMonitor(FAULTY_TANK, m, TankMonitor.Settings.defaults());
         SlidingTrend trend = new SlidingTrend(30);
         double threshold = m.oxygenThresholdMgL();
         int faultStart = Math.max(0, Math.max(faults.aeratorFailsAtMinute(), faults.driftStartsAtMinute()));
